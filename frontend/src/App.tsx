@@ -110,13 +110,12 @@ export default function App() {
   }} />;
 
   return (
-    <EscalationProvider>
+    <EscalationProvider key={user.id} customer={user}>
       <div className={isConversationReview ? "cr-portal-shell" : "relative"}>
         {user.role === "admin" && (
           <div className={isConversationReview ? "cr-portal-switcher" : "fixed bottom-5 right-5 z-50 flex items-center gap-1 rounded-full border border-black bg-black p-1"} role="group" aria-label="Portal selection">
             <button onClick={() => setMode("customer")} className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${mode === "customer" ? "bg-white text-black" : "text-white hover:bg-white/20"}`}>Customer Portal</button>
             <button onClick={() => setMode("admin")} className={`rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${mode === "admin" ? "bg-white text-black" : "text-white hover:bg-white/20"}`}>Admin Portal</button>
-            <button onClick={signOut} className="rounded-lg px-3.5 py-2 text-sm font-semibold text-white hover:bg-white/20">Sign out</button>
           </div>
         )}
 

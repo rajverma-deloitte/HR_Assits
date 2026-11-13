@@ -176,6 +176,13 @@ const response = await apiFetch("/customer/query", {
   },
   body: JSON.stringify({
     message: customerQuery,
+    history: messages
+      .filter(message => message.sender !== 'system' && message.text.trim())
+      .slice(-12)
+      .map(message => ({
+        role: message.sender === 'customer' ? 'user' : 'assistant',
+        text: message.text.slice(0, 4000),
+      })),
   }),
 });
 
@@ -310,7 +317,7 @@ const response = await apiFetch("/customer/query", {
         setIsLoading(false);
       }
     },
-    [isLoading, waitingForAgent, humanActive, addMessage, dispatch, liveCase.aiConfidence, liveCase.sentiment, liveCase.intent],
+    [isLoading, waitingForAgent, humanActive, addMessage, dispatch, messages, liveCase.aiConfidence, liveCase.sentiment, liveCase.intent],
   );
 
   /*
@@ -419,16 +426,16 @@ const response = await apiFetch("/customer/query", {
 
             <div className="hidden sm:block text-right">
               <p className="text-sm font-semibold text-slate-800">
-                John Doe
+                {liveCase.customerName}
               </p>
 
               <p className="text-xs text-slate-500">
-                john@example.com
+                {liveCase.customerEmail}
               </p>
             </div>
 
             <div className="h-10 w-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-semibold">
-              JD
+              {liveCase.customerInitials}
             </div>
 
           </div>
@@ -703,6 +710,7 @@ const response = await apiFetch("/customer/query", {
 
           <form
             onSubmit={handleSubmit}
+            aria-busy={isLoading}
             className="border-t border-slate-200 p-3 sm:p-4"
           >
 
@@ -723,7 +731,7 @@ const response = await apiFetch("/customer/query", {
                     ? "Human agent has been requested"
                     : "Type your message..."
                 }
-                className="flex-1 h-11 rounded-xl border border-slate-200 px-4 text-sm outline-none focus:ring-2 focus:ring-slate-300 disabled:bg-slate-100"
+                className="min-w-0 flex-1 h-11 rounded-xl border border-slate-200 px-4 text-sm outline-none focus:ring-2 focus:ring-slate-300 transition-opacity disabled:bg-slate-100 disabled:opacity-60 disabled:cursor-not-allowed"
               />
 
               <button
@@ -733,11 +741,11 @@ const response = await apiFetch("/customer/query", {
                   isLoading ||
                   waitingForAgent
                 }
-                title={waitingForAgent ? 'Waiting for an agent' : isLoading ? 'Sending message' : !input.trim() ? 'Type a message to send' : 'Send message'}
-                className="h-11 shrink-0 px-5 rounded-xl bg-slate-900 text-white text-sm font-medium hover:bg-slate-800 disabled:opacity-100 disabled:hover:bg-slate-900 disabled:cursor-not-allowed"
+                title={waitingForAgent ? 'Waiting for an agent' : isLoading ? 'Waiting for AI response' : !input.trim() ? 'Type a message to send' : 'Send message'}
+                className="h-11 min-w-28 shrink-0 px-5 rounded-xl bg-slate-900 text-white text-sm font-medium transition-opacity hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-slate-900 disabled:cursor-not-allowed"
               >
                 {isLoading
-                  ? "Sending..."
+                  ? "Waiting..."
                   : "Send"}
               </button>
 

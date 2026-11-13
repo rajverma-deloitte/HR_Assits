@@ -5,16 +5,16 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from backend.backend import auth_store
 from backend.backend.config import settings
 from backend.backend.security import current_user
-from backend.backend.schemas.agent import AgentRequest
+from backend.backend.schemas.agent import AgentRequest, ConversationMessage
 
 
 logger = logging.getLogger(__name__)
 
 
-def run_agent(query: str) -> dict:
+def run_agent(query: str, history: list[ConversationMessage] | None = None) -> dict:
     from agent.agent import run_agent as process_query
 
-    return process_query(query)
+    return process_query(query, history=history)
 
 
 router = APIRouter(tags=["Customer"])
@@ -32,7 +32,7 @@ def submit_query(request: AgentRequest, user: dict = Depends(current_user)):
 
     query_id = auth_store.create_customer_query(user["id"], request.message)
     try:
-        result = run_agent(request.message)
+        result = run_agent(request.message, history=request.history)
     except Exception:
         logger.exception("Support agent failed while processing request_id=%s", query_id)
         auth_store.fail_customer_query(query_id)

@@ -14,6 +14,7 @@ export type EscalationCase = {
   id: string
   customerName: string
   customerInitials: string
+  customerEmail?: string
   subject: string
   preview: string
   priority: 'urgent' | 'high' | 'medium'
@@ -171,14 +172,27 @@ const liveCase: EscalationCase = {
   turnCount: 0,
 }
 
+function createLiveCase(customer: { name: string; email: string }): EscalationCase {
+  const name = customer.name.trim() || 'Customer'
+  return {
+    ...liveCase,
+    customerName: name,
+    customerEmail: customer.email,
+    customerInitials: name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(),
+    messages: [{
+      id: uid(), sender: 'ai', time: nowStr(),
+      text: `Hi ${name.split(/\s+/)[0]}! I'm SupportMind, your AI support assistant. I can help you with orders, returns, account issues, payments, and more.\n\nWhat can I help you with today?`,
+    }],
+  }
+}
+
 function reducer(state: { cases: EscalationCase[] }, action: Action): { cases: EscalationCase[] } {
   switch (action.type) {
     case 'RESET_LIVE_CASE':
       return {
-        cases: state.cases.map(c => c.id !== LIVE_CASE_ID ? c : {
-          ...liveCase,
-          messages: liveCase.messages.map(message => ({ ...message, id: uid(), time: nowStr() })),
-        }),
+        cases: state.cases.map(c => c.id !== LIVE_CASE_ID ? c : createLiveCase({
+          name: c.customerName, email: c.customerEmail ?? 'john@example.com',
+        })),
       }
 
     case 'ADD_MESSAGE':
@@ -285,8 +299,11 @@ type ContextValue = {
 
 const EscalationContext = createContext<ContextValue | null>(null)
 
-export function EscalationProvider({ children }: { children: React.ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, { cases: [...seedCases, liveCase] })
+export function EscalationProvider({ children, customer = { name: 'John Doe', email: 'john@example.com' } }: {
+  children: React.ReactNode
+  customer?: { name: string; email: string }
+}) {
+  const [state, dispatch] = useReducer(reducer, customer, identity => ({ cases: [...seedCases, createLiveCase(identity)] }))
 
   const getCase = useCallback((id: string) => state.cases.find(c => c.id === id), [state.cases])
   const live = state.cases.find(c => c.id === LIVE_CASE_ID)!

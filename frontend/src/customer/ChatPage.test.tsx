@@ -2,7 +2,7 @@
 import React, { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { EscalationProvider } from '../lib/escalation'
+import { EscalationProvider, LIVE_CASE_ID, useEscalation } from '../lib/escalation'
 import AgentWorkspace from '../pages/AgentWorkspace'
 import ChatPage from './ChatPage'
 import CustomerLayout from './CustomerLayout'
@@ -17,7 +17,37 @@ function Portal() {
   )
 }
 
+function HistorySeeder() {
+  const { dispatch } = useEscalation()
+  return <button onClick={() => {
+    for (let index = 0; index < 14; index++) {
+      dispatch({
+        type: 'ADD_MESSAGE',
+        caseId: LIVE_CASE_ID,
+        message: { id: `history-${index}`, sender: index % 2 === 0 ? 'customer' : 'ai', text: index === 13 ? 'a'.repeat(4100) : `Turn ${index}`, time: '10:00' },
+      })
+    }
+    dispatch({
+      type: 'ADD_MESSAGE', caseId: LIVE_CASE_ID,
+      message: { id: 'system-note', sender: 'system', text: 'Internal system event', time: '10:00' },
+    })
+  }}>Seed history</button>
+}
+
 describe('customer handoff', () => {
+  it('uses the signed-in customer identity and preserves it when starting a new chat', () => {
+    render(<EscalationProvider customer={{ name: 'Naveen Kumar', email: 'naveen@example.com' }}><ChatPage /></EscalationProvider>)
+    expect(screen.getByText('Naveen Kumar')).toBeTruthy()
+    expect(screen.getByText('naveen@example.com')).toBeTruthy()
+    expect(screen.getByText('NK')).toBeTruthy()
+    expect(screen.getByText(/Hi Naveen!/)).toBeTruthy()
+    expect(screen.queryByText('John Doe')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /New Chat/i }))
+    expect(screen.getByText('Naveen Kumar')).toBeTruthy()
+    expect(screen.getByText(/Hi Naveen!/)).toBeTruthy()
+    expect(screen.queryByText(/Hi John!/)).toBeNull()
+  })
+
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
@@ -165,11 +195,74 @@ describe('customer handoff', () => {
     expect(screen.getByText('Here is my delivery address.', { selector: 'div.inline-block' })).toBeTruthy()
   })
 
+  it.each([true, false])('disables and dims the composer until a request finishes (success: %s)', async success => {
+    let finishRequest!: (response: Response) => void
+    vi.mocked(fetch).mockImplementationOnce(() => new Promise<Response>(resolve => { finishRequest = resolve }))
+    render(<Portal />)
+    const input = screen.getByPlaceholderText('Type your message...') as HTMLInputElement
+    fireEvent.change(input, { target: { value: 'Where is my order?' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send', exact: true }))
+    const sending = screen.getByRole('button', { name: 'Waiting...' }) as HTMLButtonElement
+    expect(input.disabled).toBe(true)
+    expect(sending.disabled).toBe(true)
+    expect(input.className).toContain('disabled:opacity-60')
+    expect(sending.className).toContain('disabled:opacity-50')
+    expect(input.closest('form')?.getAttribute('aria-busy')).toBe('true')
+    fireEvent.submit(input.closest('form')!)
+    expect(vi.mocked(fetch).mock.calls).toHaveLength(1)
+    finishRequest({
+      ok: success, status: success ? 200 : 503,
+      json: async () => success ? { generated_response: 'Your order is on its way.' } : {},
+    } as Response)
+    await waitFor(() => expect(input.disabled).toBe(false))
+    expect(input.closest('form')?.getAttribute('aria-busy')).toBe('false')
+    fireEvent.change(input, { target: { value: 'Another question' } })
+    expect((screen.getByRole('button', { name: 'Send', exact: true }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
   it('resets an AI conversation with New Chat', async () => {
     await requestSupport()
     fireEvent.click(screen.getByRole('button', { name: 'New Chat' }))
     expect(screen.queryByText('A specialist can investigate your missing order.')).toBeNull()
     expect(screen.getByRole('button', { name: 'Track my order' })).toBeTruthy()
+  })
+
+  it('sends earlier customer and AI turns with a follow-up, and clears them for New Chat', async () => {
+    await requestSupport()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue with AI' }))
+    const input = screen.getByPlaceholderText('Type your message...')
+    fireEvent.change(input, { target: { value: 'The tracking number is ABC123' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBe(2))
+    const followUp = JSON.parse(String(vi.mocked(fetch).mock.calls[1][1]?.body))
+    expect(followUp.message).toBe('The tracking number is ABC123')
+    expect(followUp.history).toContainEqual({ role: 'user', text: 'Track my order' })
+    expect(followUp.history).toContainEqual({
+      role: 'assistant', text: 'A specialist can investigate your missing order.',
+    })
+
+    expect(followUp.history.some((turn: { text: string }) => turn.text === followUp.message)).toBe(false)
+    await screen.findByRole('button', { name: 'Continue with AI' })
+    fireEvent.click(screen.getByRole('button', { name: 'New Chat' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Track my order' }))
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBe(3))
+    const newChat = JSON.parse(String(vi.mocked(fetch).mock.calls[2][1]?.body))
+    expect(newChat.history.some((turn: { text: string }) => turn.text === 'The tracking number is ABC123')).toBe(false)
+    expect(newChat.history.some((turn: { text: string }) => turn.text === 'A specialist can investigate your missing order.')).toBe(false)
+  })
+
+  it('bounds outgoing history and excludes system events', async () => {
+    render(<EscalationProvider><HistorySeeder /><ChatPage /></EscalationProvider>)
+    fireEvent.click(screen.getByRole('button', { name: 'Seed history' }))
+    fireEvent.change(screen.getByPlaceholderText('Type your message...'), { target: { value: 'Continue' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(vi.mocked(fetch).mock.calls.length).toBe(1))
+    const request = JSON.parse(String(vi.mocked(fetch).mock.calls[0][1]?.body))
+    expect(request.history).toHaveLength(12)
+    expect(request.history[0]).toEqual({ role: 'user', text: 'Turn 2' })
+    expect(request.history[11]).toEqual({ role: 'assistant', text: 'a'.repeat(4000) })
+    expect(request.history.some((turn: { text: string }) => turn.text === 'Internal system event')).toBe(false)
+    await screen.findByText('A specialist can investigate your missing order.')
   })
 
   it('does not offer a handoff without a backend escalation', async () => {

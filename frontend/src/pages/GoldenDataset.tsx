@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { Badge, Button, Card, Input, Select, Modal, ProgressBar } from '../components/ui'
 
-const records = [
+const initialRecords = [
   { id: 'GD-1021', conversation: "I haven't received my order in 3 weeks", intent: 'Delivery Delay', reply: "We apologize for the delay and are investigating...", escalation: 'No', reviewer: 'Sarah K.', date: '2024-01-14', status: 'approved' },
   { id: 'GD-1020', conversation: "My account was hacked, please help!", intent: 'Account Access', reply: "Please immediately change your password and enable 2FA...", escalation: 'Yes', reviewer: 'Marcus L.', date: '2024-01-14', status: 'approved' },
   { id: 'GD-1019', conversation: "I want a refund for broken AirPods", intent: 'Refund Issue', reply: "We're sorry to hear about the issue with your AirPods...", escalation: 'No', reviewer: 'Jamie L.', date: '2024-01-13', status: 'review' },
@@ -10,12 +10,66 @@ const records = [
   { id: 'GD-1016', conversation: "How do I cancel Apple Music subscription?", intent: 'Subscription Issue', reply: "To cancel your Apple Music subscription, go to Settings...", escalation: 'No', reviewer: 'Marcus L.', date: '2024-01-12', status: 'approved' },
 ]
 
+const storageKey = 'supportmind.goldenExamples'
+const intents = ['Delivery Delay', 'Refund Issue', 'Account Access', 'Payment Failure', 'Wrong Item', 'Subscription Issue', 'Order Cancellation', 'Return Request', 'Product Support', 'Billing Issue', 'Warranty Claim', 'General Inquiry']
+const intentOptions = intents.map(intent => ({ value: intent, label: intent }))
+
+function loadRecords(): typeof initialRecords {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? 'null')
+    if (Array.isArray(saved) && saved.every(record => record &&
+      ['id', 'conversation', 'intent', 'reply', 'escalation', 'reviewer', 'date', 'status'].every(key => typeof record[key] === 'string'))) {
+      return saved
+    }
+  } catch {}
+  return initialRecords
+}
+
 export default function GoldenDataset() {
+  const [records, setRecords] = useState(loadRecords)
   const [search, setSearch] = useState('')
   const [filterIntent, setFilterIntent] = useState('all')
   const [filterStatus, setFilterStatus] = useState('all')
   const [addModal, setAddModal] = useState(false)
   const [selected, setSelected] = useState<string[]>([])
+  const [conversation, setConversation] = useState('')
+  const [intent, setIntent] = useState(intents[0])
+  const [escalation, setEscalation] = useState('No')
+  const [reply, setReply] = useState('')
+  const [error, setError] = useState('')
+
+  function closeModal() {
+    setAddModal(false)
+    setConversation('')
+    setIntent(intents[0])
+    setEscalation('No')
+    setReply('')
+    setError('')
+  }
+
+  function saveExample() {
+    if (!conversation.trim() || !reply.trim()) {
+      setError('Enter a customer message and a gold reply.')
+      return
+    }
+    const nextId = Math.max(0, ...records.map(record => Number(record.id.replace('GD-', '')) || 0)) + 1
+    const nextRecords = [{
+      id: `GD-${nextId}`, conversation: conversation.trim(), intent, reply: reply.trim(), escalation,
+      reviewer: 'Unassigned', date: new Date().toISOString().slice(0, 10), status: 'review',
+    }, ...records]
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(nextRecords))
+    } catch {
+      setError('Unable to save the example. Check that browser storage is available and try again.')
+      return
+    }
+    setRecords(nextRecords)
+    setSearch('')
+    setFilterIntent('all')
+    setFilterStatus('all')
+    setSelected([])
+    closeModal()
+  }
 
   const filtered = records.filter(r =>
     (filterIntent === 'all' || r.intent === filterIntent) &&
@@ -45,7 +99,7 @@ export default function GoldenDataset() {
       <div className="grid grid-cols-3 gap-4">
         <Card className="border-0 bg-figma-lilac p-5">
           <div className="text-sm text-black mb-1">Total Labels</div>
-          <div className="text-2xl font-semibold text-black">3,421</div>
+          <div className="text-2xl font-semibold text-black">{(3421 + records.length - initialRecords.length).toLocaleString()}</div>
           <div className="text-sm text-black mt-1">+124 this week</div>
         </Card>
         <Card className="border-0 bg-figma-cream p-5">
@@ -68,11 +122,7 @@ export default function GoldenDataset() {
           />
           <Select value={filterIntent} onChange={setFilterIntent} options={[
             { value: 'all', label: 'All Intents' },
-            { value: 'Delivery Delay', label: 'Delivery Delay' },
-            { value: 'Refund Issue', label: 'Refund Issue' },
-            { value: 'Account Access', label: 'Account Access' },
-            { value: 'Payment Failure', label: 'Payment Failure' },
-            { value: 'Wrong Item', label: 'Wrong Item' },
+            ...intentOptions,
           ]} />
           <Select value={filterStatus} onChange={setFilterStatus} options={[
             { value: 'all', label: 'All Status' },
@@ -150,32 +200,32 @@ export default function GoldenDataset() {
         </div>
       </Card>
 
-      <Modal open={addModal} onClose={() => setAddModal(false)} title="Add Golden Example">
+      <Modal open={addModal} onClose={closeModal} title="Add Golden Example">
         <div className="space-y-4">
+          {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
           <div>
-            <label className="text-sm font-medium text-black mb-1.5 block">Customer Message</label>
-            <textarea className="w-full bg-white border border-figma-hairline rounded-md px-3.5 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-black/20" rows={3} />
+            <label htmlFor="golden-message" className="text-sm font-medium text-black mb-1.5 block">Customer Message</label>
+            <textarea id="golden-message" value={conversation} onChange={event => setConversation(event.target.value)} className="w-full bg-white border border-figma-hairline rounded-md px-3.5 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-black/20" rows={3} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-sm font-medium text-black mb-1.5 block">Intent</label>
-              <Select value="Delivery Delay" onChange={() => {}} options={[
-                { value: 'Delivery Delay', label: 'Delivery Delay' },
-                { value: 'Refund Issue', label: 'Refund Issue' },
-              ]} className="w-full" />
+              <label className="text-sm font-medium text-black block"><span className="mb-1.5 block">Intent</span>
+                <Select value={intent} onChange={setIntent} options={intentOptions} className="w-full" />
+              </label>
             </div>
             <div>
-              <label className="text-sm font-medium text-black mb-1.5 block">Escalation</label>
-              <Select value="No" onChange={() => {}} options={[{ value: 'No', label: 'No' }, { value: 'Yes', label: 'Yes' }]} className="w-full" />
+              <label className="text-sm font-medium text-black block"><span className="mb-1.5 block">Escalation</span>
+                <Select value={escalation} onChange={setEscalation} options={[{ value: 'No', label: 'No' }, { value: 'Yes', label: 'Yes' }]} className="w-full" />
+              </label>
             </div>
           </div>
           <div>
-            <label className="text-sm font-medium text-black mb-1.5 block">Gold Reply</label>
-            <textarea className="w-full bg-white border border-figma-hairline rounded-md px-3.5 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-black/20" rows={4} />
+            <label htmlFor="golden-reply" className="text-sm font-medium text-black mb-1.5 block">Gold Reply</label>
+            <textarea id="golden-reply" value={reply} onChange={event => setReply(event.target.value)} className="w-full bg-white border border-figma-hairline rounded-md px-3.5 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-black/20" rows={4} />
           </div>
           <div className="flex gap-2 pt-2">
-            <Button variant="secondary" className="flex-1" onClick={() => setAddModal(false)}>Cancel</Button>
-            <Button variant="primary" className="flex-1">Save Example</Button>
+            <Button variant="secondary" className="flex-1" onClick={closeModal}>Cancel</Button>
+            <Button variant="primary" className="flex-1" onClick={saveExample}>Save Example</Button>
           </div>
         </div>
       </Modal>

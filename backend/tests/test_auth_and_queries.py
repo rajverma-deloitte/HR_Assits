@@ -57,7 +57,7 @@ def test_customer_registration_login_query_history_and_admin_access(monkeypatch,
     monkeypatch.setattr(
         customer,
         "run_agent",
-        lambda query: {
+        lambda query, history=None: {
             "customer_query": query,
             "intent": {"intent": "Delivery"},
             "historical_context": [],
@@ -101,7 +101,7 @@ def test_failed_agent_request_is_saved_for_customer(monkeypatch, tmp_path):
     ).json()
     headers = {"Authorization": f"Bearer {registered['access_token']}"}
 
-    def fail_agent(_query):
+    def fail_agent(_query, history=None):
         raise RuntimeError("service unavailable")
 
     monkeypatch.setattr(customer, "run_agent", fail_agent)
@@ -157,6 +157,7 @@ def test_response_generation_uses_secret_and_retrieved_context(monkeypatch):
     post = Mock(return_value=response)
     monkeypatch.setitem(sys.modules, "requests", SimpleNamespace(post=post))
     generator = importlib.import_module("agent.generation.response")
+    monkeypatch.setattr(generator, "requests", SimpleNamespace(post=post))
 
     answer = generator.generate_response(
         "Where is my order?",
@@ -170,7 +171,7 @@ def test_response_generation_uses_secret_and_retrieved_context(monkeypatch):
 
     assert answer == "Here is a helpful answer."
     assert post.call_args.kwargs["headers"]["Authorization"] == "Bearer unit-test-api-key"
-    prompt = post.call_args.kwargs["json"]["messages"][1]["content"]
+    prompt = post.call_args.kwargs["json"]["messages"][0]["content"]
     assert "My delivery is late." in prompt
     assert "Check the tracking page." in prompt
 

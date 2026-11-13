@@ -7,6 +7,11 @@ account details.
 Customer messages use compact chat bubbles with restrained corners and
 right-aligned timestamps while preserving message line breaks.
 
+Follow-up AI requests include up to 12 recent customer/assistant messages
+(4,000 characters per message). The backend passes these turns to the model
+with guidance to avoid repeating greetings, apologies, and answered questions.
+New Chat resets the conversation context.
+
 ## Run
 
 ```powershell

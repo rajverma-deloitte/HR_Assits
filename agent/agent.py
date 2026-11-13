@@ -2,8 +2,9 @@ from agent.intent.jev_classifier import classify_intent
 from agent.retrieval.search import search_similar_queries
 from agent.generation.response import generate_response
 from agent.escalation.decision import decide_escalation
+from backend.backend.schemas.agent import ConversationMessage
 
-def run_agent(customer_query):
+def run_agent(customer_query: str, history: list[ConversationMessage] | None = None):
     intent_result = classify_intent(customer_query)
 
     historical_context = search_similar_queries(
@@ -18,7 +19,8 @@ def run_agent(customer_query):
     generated_response = generate_response(
         customer_query= customer_query,
         intent= intent_result,
-        historical_context= historical_context
+        historical_context= historical_context,
+        history=history,
     )
 
     escalation_result = decide_escalation(

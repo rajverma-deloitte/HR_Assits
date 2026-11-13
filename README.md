@@ -3,6 +3,12 @@
 Customer support application with a React/Vite frontend, a FastAPI backend,
 role-based sign-in, and SQLite storage for customer requests and responses.
 
+AI chat follow-ups include up to 12 recent conversation messages, with each
+history message limited to 4,000 characters. The assistant uses these turns to
+continue the issue without repeating greetings, apologies, or requests for
+details already supplied. **New Chat** clears this context. This guidance
+influences AI responses; it is not a fixed-text filter.
+
 ## Prerequisites
 
 - Python with `pip` and virtual environment support.
