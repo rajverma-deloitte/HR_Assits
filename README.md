@@ -1,13 +1,15 @@
-# SupportMind - Agent Pipeline
+# HR Assist - Employee Services Agent
 
-Customer support application with a React/Vite frontend, a FastAPI backend,
-role-based sign-in, and SQLite storage for customer requests and responses.
+Employee services application with a React/Vite frontend, a FastAPI backend,
+role-based sign-in, SQLite storage for HR requests, and PostgreSQL/pgvector
+search over employee profiles.
 
-AI chat follow-ups include up to 12 recent conversation messages, with each
+HR chat follow-ups include up to 12 recent conversation messages, with each
 history message limited to 4,000 characters. The assistant uses these turns to
-continue the issue without repeating greetings, apologies, or requests for
-details already supplied. **New Chat** clears this context. This guidance
-influences AI responses; it is not a fixed-text filter.
+continue the request without repeating greetings or asking for details already
+provided. **New Chat** clears this context. Employee profile answers come from
+the verified profile store; general HR guidance is not a substitute for
+company-specific policy advice.
 
 ## Prerequisites
 
@@ -50,7 +52,7 @@ Edit `backend\backend\.env` and set your own values:
 ```dotenv
 OPENROUTER_API_KEY=replace_with_your_actual_api_key
 OPENROUTER_MODEL=openai/gpt-4o
-ADMIN_NAME=Support Administrator
+ADMIN_NAME=HR Administrator
 ADMIN_EMAIL=your-admin-email@example.com
 ADMIN_PASSWORD=replace_with_a_unique_password_at_least_12_characters
 ```
@@ -74,14 +76,111 @@ From the project root:
 ```powershell
 .\agent\.venv\Scripts\python.exe -m uvicorn backend.backend.main:app --reload --host 127.0.0.1 --port 8000
 ```
+## Run the database server
+& "C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe" start -D "C:\PostgreSQL\data" -l "C:\PostgreSQL\data\server.log"
+
 
 - API base URL: <http://127.0.0.1:8000/api/v1>
 - Health check: <http://127.0.0.1:8000/api/v1/health/>
 - API documentation: <http://127.0.0.1:8000/docs>
 
-The first AI request may download the sentence embedding model and take longer.
-Historical retrieval uses the existing index and metadata under
-[data/processed/faiss_index](./data/processed/faiss_index).
+HR chat uses the configured OpenRouter model. Employee profile lookup uses the
+PostgreSQL employee index described below.
+
+## Employee profiles
+
+Employee search uses PostgreSQL with the `pgvector` extension. Set
+`EMPLOYEE_DATABASE_URL` in `backend\backend\.env` to a PostgreSQL database
+where the configured database user can create the `vector` extension, or have
+an administrator enable it first:
+
+```sql
+CREATE EXTENSION IF NOT EXISTS vector;
+```
+
+Install the updated dependencies and initialize the employee profile table:
+
+```powershell
+.\agent\.venv\Scripts\python.exe -m pip install -r .\backend\requirements.txt
+.\agent\.venv\Scripts\python.exe -m agent.retrieval.employee_search init-db
+```
+
+Import or update profiles from the seven employee CSVs. The HNSW vector index
+is built after the initial bulk load. Re-running `ingest` updates existing
+employee codes and only recomputes embeddings when the search document changes.
+Use `--replace` only when you intend to delete the existing employee profile
+rows before importing:
+
+```powershell
+.\agent\.venv\Scripts\python.exe -m agent.retrieval.employee_search ingest
+```
+
+Exact employee-code lookups use PostgreSQL's primary-key index; other queries
+use pgvector similarity search:
+
+```powershell
+.\agent\.venv\Scripts\python.exe -m agent.retrieval.employee_search fetch ASQ00002
+.\agent\.venv\Scripts\python.exe -m agent.retrieval.employee_search search "Python cloud engineer in Seattle" --top-k 5
+```
+
+Employee-code questions first match known profile fields directly. When no field
+matches, a small in-memory FAISS index compares the question with field descriptions
+using the same sentence-transformer model. Low-confidence matches request clarification.
+For employee-code questions, this field index selects a field only from the
+already-authorized employee profile. The model may need to be downloaded on first use.
+
+HR administrators have a dashboard and an agent chat for HR questions and
+employee-code lookups. Employee accounts have an agent chat and a My Details
+view, and can access only their own profile. An account is matched to its
+employee profile when the account email equals the employee's official email.
+Links created earlier through the `POST /api/v1/admin/employees/link` API still apply.
+
+Admin chat can list employees using exact PostgreSQL filters for total experience,
+or primary skill and total experience, for example: "Show 5 employees with
+experience more than 5 years." Each profile has one primary skill, so multiple
+primary skills are matched as alternatives. Exact results are limited to 50.
+
+For other recognizable employee searches, the configured model can interpret
+the question as a validated plan using supported profile fields, exact comparisons,
+and counts. The application validates the plan and uses parameterized SQL; the
+model never executes SQL. Ambiguous or unsupported conditions require clarification.
+
+For qualitative employee searches, admin chat builds an in-memory FAISS
+index from the PostgreSQL profile-document embeddings and passes up to 10 similar
+profiles to the configured OpenRouter model. These matches are approximate and
+not exhaustive. Counts and numeric filters cannot be reliably answered from
+similarity search and require a supported exact query. FAISS is admin-only and
+does not replace PostgreSQL.
+
+Relevant API routes:
+
+- `POST /api/v1/admin/employees/search` searches employee profiles.
+- `POST /api/v1/admin/employees/agent` retrieves any employee profile by code for HR admins.
+- `POST /api/v1/admin/chat` answers HR questions and employee-code lookups for HR admins.
+- `POST /api/v1/admin/employees/link` links an employee account to a verified employee code.
+- `GET /api/v1/employee/me` returns the signed-in employee's linked profile.
+- `POST /api/v1/employee/query` sends an HR question to the agent.
+
+## Company knowledge base
+
+Questions that are not about an employee profile are answered only from documents in
+`data\raw\knowledge` (`.md` or `.txt`). Each `##` section is embedded and stored in the
+`knowledge_chunks` table of the PostgreSQL database. When no section is similar enough
+to the question, the assistant replies that it could not find the answer instead of
+guessing. Answers end with the source document title. If the language model is
+unavailable, the matching section is quoted word for word.
+
+Index the documents after adding or changing them:
+
+```powershell
+.\agent\.venv\Scripts\python.exe -m agent.retrieval.knowledge_base ingest
+```
+
+Check which sections a question matches, with similarity scores:
+
+```powershell
+.\agent\.venv\Scripts\python.exe -m agent.retrieval.knowledge_base search "Which department handles DevSecOps?"
+```
 
 ## Run the frontend (terminal 2)
 
@@ -105,7 +204,7 @@ npm.cmd run dev -- --host 127.0.0.1 --port 5173
 
 ## Sign in
 
-- **Customer:** select **Create a customer account** on the sign-in page.
+- **Employee:** select **Create account** on the sign-in page using your official employee email.
 - **Administrator:** use the `ADMIN_EMAIL` and `ADMIN_PASSWORD` you configured.
   The backend creates the admin account on startup; there is no default password.
 - Restart the backend after editing environment files. Development reload may
@@ -116,9 +215,9 @@ npm.cmd run dev -- --host 127.0.0.1 --port 5173
 ## Database
 
 SQLite is created automatically at
-`backend\backend\data\reviews.sqlite3`; no separate database server is needed.
-Customer requests and responses appear in **My Tickets**, while administrators
-can view aggregate metrics and recent requests on the dashboard.
+`backend\backend\data\reviews.sqlite3`; no separate database server is needed
+for sign-in or HR request history. Employee profiles and semantic search are
+stored in the configured PostgreSQL database.
 
 Set `DATABASE_PATH` in the backend environment to use a different SQLite file.
 Back up the database before changing or deleting it.
@@ -147,8 +246,8 @@ for local development, not a production deployment.
 | Problem | Action |
 | --- | --- |
 | Admin login fails after editing the environment | Restart the backend so startup provisions the account. Confirm the password has at least 12 characters. |
-| HTTP 503: assistant is not configured | Set a valid `OPENROUTER_API_KEY` and restart the backend. |
-| HTTP 502 from the assistant | Check the backend terminal for the failed request ID and exception. Verify dependencies, AI credentials, connectivity, and retrieval model/index availability. |
+| HTTP 503: HR assistant is not configured | Set a valid `OPENROUTER_API_KEY` and restart the backend. |
+| HTTP 502 from the HR assistant | Check the backend terminal for the failed request ID and exception. Verify dependencies, AI credentials, and connectivity. |
 | PowerShell blocks `npm.ps1` | Use `npm.cmd`, as shown above; no execution-policy change is needed. |
 | Port 8000 or 5173 is occupied | Stop your previous application instance or use another port and update the frontend API URL/backend CORS configuration accordingly. |
 

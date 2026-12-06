@@ -51,6 +51,11 @@ def initialize_database() -> None:
                 created_at TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_auth_sessions_expiry ON auth_sessions(expires_at);
+            CREATE TABLE IF NOT EXISTS employee_account_links (
+                user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+                employee_code TEXT NOT NULL UNIQUE,
+                linked_at TEXT NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS customer_queries (
                 id TEXT PRIMARY KEY,
                 user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -64,8 +69,31 @@ def initialize_database() -> None:
             );
             CREATE INDEX IF NOT EXISTS idx_customer_queries_created ON customer_queries(created_at);
             CREATE INDEX IF NOT EXISTS idx_customer_queries_user ON customer_queries(user_id, created_at);
+            CREATE TABLE IF NOT EXISTS escalation_cases (
+                query_id TEXT PRIMARY KEY REFERENCES customer_queries(id) ON DELETE CASCADE,
+                status TEXT NOT NULL CHECK (status IN ('in_progress', 'resolved')),
+                assigned_admin_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                assigned_at TEXT NOT NULL,
+                resolved_at TEXT
+            );
+            CREATE TABLE IF NOT EXISTS case_messages (
+                id TEXT PRIMARY KEY,
+                query_id TEXT NOT NULL REFERENCES customer_queries(id) ON DELETE CASCADE,
+                author_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+                author_role TEXT NOT NULL DEFAULT 'hr' CHECK (author_role IN ('hr', 'employee')),
+                body TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_case_messages_query ON case_messages(query_id, created_at);
             """
         )
+        # Databases created before employee replies existed lack author_role; add it in place.
+        case_message_columns = {row["name"] for row in db.execute("PRAGMA table_info(case_messages)")}
+        if "author_role" not in case_message_columns:
+            db.execute(
+                "ALTER TABLE case_messages ADD COLUMN author_role TEXT NOT NULL DEFAULT 'hr' "
+                "CHECK (author_role IN ('hr', 'employee'))"
+            )
         db.execute("DELETE FROM auth_sessions WHERE expires_at <= ?", (utc_now(),))
 
 
@@ -160,6 +188,50 @@ def get_session_user(token: str) -> dict | None:
     return _public_user(row) if row else None
 
 
+def get_linked_employee_code(user_id: str) -> str | None:
+    with connection() as db:
+        row = db.execute(
+            "SELECT employee_code FROM employee_account_links WHERE user_id = ?",
+            (user_id,),
+        ).fetchone()
+    return row["employee_code"] if row else None
+
+
+def link_employee_account(user_email: str, employee_code: str) -> None:
+    normalized_email = user_email.strip().lower()
+    normalized_code = employee_code.strip().upper()
+    if not normalized_email or not normalized_code:
+        raise ValueError("User email and employee code are required.")
+
+    with connection() as db:
+        user = db.execute(
+            "SELECT id, role FROM users WHERE email = ?",
+            (normalized_email,),
+        ).fetchone()
+        if user is None:
+            raise LookupError("No account exists for that email.")
+        if user["role"] != "customer":
+            raise ValueError("Only customer accounts can be linked to employee profiles.")
+
+        existing_owner = db.execute(
+            "SELECT user_id FROM employee_account_links WHERE employee_code = ?",
+            (normalized_code,),
+        ).fetchone()
+        if existing_owner and existing_owner["user_id"] != user["id"]:
+            raise ValueError("That employee profile is already linked to another account.")
+
+        db.execute(
+            """
+            INSERT INTO employee_account_links (user_id, employee_code, linked_at)
+            VALUES (?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET
+                employee_code = excluded.employee_code,
+                linked_at = excluded.linked_at
+            """,
+            (user["id"], normalized_code, utc_now()),
+        )
+
+
 def revoke_session(token: str) -> None:
     token_hash = hashlib.sha256(token.encode()).hexdigest()
     with connection() as db:
@@ -225,7 +297,7 @@ def dashboard_data() -> dict:
         ).fetchone()
         recent = db.execute(
             """
-            SELECT customer_queries.id, users.name AS customer_name, users.email,
+            SELECT customer_queries.id, users.name AS employee_name, users.email,
                    customer_queries.query, customer_queries.intent, customer_queries.status,
                    customer_queries.escalation_reason, customer_queries.created_at
             FROM customer_queries JOIN users ON users.id = customer_queries.user_id

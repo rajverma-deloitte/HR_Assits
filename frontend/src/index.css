@@ -122,25 +122,37 @@
   --color-orange-700: #000000;
 }
 
-*, *::before, *::after { box-sizing: border-box; }
-html, body, #root { height: 100%; margin: 0; padding: 0; }
+/* Base element styles live in the base layer so Tailwind utilities (text-sm, font-semibold...) override them. */
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body, #root { height: 100%; margin: 0; padding: 0; }
 
-body {
-  font-family: Inter, 'Figma Sans Fallback', 'SF Pro Display', system-ui, Helvetica, sans-serif;
-  background: var(--color-figma-canvas);
-  color: var(--color-figma-ink);
-  font-size: 18px;
-  line-height: 1.45;
-  letter-spacing: -0.014em;
-  font-weight: 320;
-  font-kerning: normal;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  body {
+    font-family: Inter, 'Figma Sans Fallback', 'SF Pro Display', system-ui, Helvetica, sans-serif;
+    background: var(--color-figma-canvas);
+    color: var(--color-figma-ink);
+    font-size: 15px;
+    line-height: 1.5;
+    letter-spacing: -0.006em;
+    font-weight: 400;
+    font-kerning: normal;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3 { letter-spacing: -0.01em; }
+  button, input, select, textarea { font: inherit; }
+  button:not(:disabled):active { transform: scale(.98); }
 }
 
-h1, h2, h3 { letter-spacing: -0.01em; }
-button, input, select, textarea { font: inherit; }
-button:active { transform: scale(.98); }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}
 
 button:focus-visible,
 input:focus-visible,
@@ -387,7 +399,8 @@ textarea:focus-visible {
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #000000; border-radius: 9999px; }
+::-webkit-scrollbar-thumb { background: #c9d0c6; border-radius: 9999px; }
+::-webkit-scrollbar-thumb:hover { background: #9aa39a; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .recharts-tooltip-wrapper { outline: none; }

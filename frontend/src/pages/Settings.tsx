@@ -2,8 +2,8 @@ import React, { useState } from 'react'
 import { Badge, Button, Card, Input, Select, Tabs } from '../components/ui'
 
 export default function Settings() {
-  const [tab, setTab] = useState('brand')
-  const [brand, setBrand] = useState('AppleCare')
+  const [tab, setTab] = useState('service')
+  const [brand, setBrand] = useState('HR Assist')
   const [model, setModel] = useState('gpt-4o-mini')
   const [tempVal, setTempVal] = useState('0.3')
   const [maxTokens, setMaxTokens] = useState('512')
@@ -12,15 +12,15 @@ export default function Settings() {
   return (
     <div className="mx-auto max-w-5xl space-y-12 px-6 py-12 lg:px-12 lg:py-16">
       <div className="editorial-section bg-figma-mint">
-        <div className="editorial-eyebrow mb-3">Configuration</div>
-        <h1 className="editorial-page-title text-black">Settings & Configuration</h1>
-        <p className="text-lg font-light text-black mt-3">Manage your platform configuration and preferences</p>
+        <div className="editorial-eyebrow mb-3">People operations</div>
+        <h1 className="editorial-page-title text-black">HR Service Settings</h1>
+        <p className="text-lg font-light text-black mt-3">Manage HR assistant behavior and employee access</p>
       </div>
 
       <Tabs
         tabs={[
-          { id: 'brand', label: 'Brand' },
-          { id: 'model', label: 'Model' },
+          { id: 'service', label: 'Service' },
+          { id: 'model', label: 'AI model' },
           { id: 'prompts', label: 'Prompts' },
           { id: 'escalation', label: 'Escalation Rules' },
           { id: 'permissions', label: 'Permissions' },
@@ -31,12 +31,12 @@ export default function Settings() {
         onChange={setTab}
       />
 
-      {tab === 'brand' && (
+      {tab === 'service' && (
         <div className="space-y-4">
           <Card className="p-6">
-            <div className="text-xl font-bold text-black mb-4">Brand Selection</div>
+            <div className="text-xl font-bold text-black mb-4">HR Service</div>
             <div className="grid grid-cols-3 gap-3">
-              {['AppleCare', 'Amazon', 'Nike', 'Google', 'Microsoft', 'Spotify'].map(b => (
+              {['HR Assist'].map(b => (
                 <button key={b} onClick={() => setBrand(b)}
                   className={`p-4 rounded-lg border text-sm font-medium cursor-pointer transition-all ${brand === b ? 'border-black bg-figma-lilac text-black' : 'border-figma-hairline bg-white text-black hover:border-figma-hairline'}`}>
                   {b}
@@ -46,7 +46,7 @@ export default function Settings() {
             </div>
           </Card>
           <Card className="p-6">
-            <div className="text-xl font-bold text-black mb-4">Brand Voice Configuration</div>
+            <div className="text-xl font-bold text-black mb-4">HR Communication Guidelines</div>
             <div className="space-y-4">
               <div>
                 <label className="text-sm font-medium text-black mb-1.5 block">Tone</label>
@@ -59,7 +59,7 @@ export default function Settings() {
               <div>
                 <label className="text-sm font-medium text-black mb-1.5 block">Brand Guidelines</label>
                 <textarea className="w-full bg-white border border-figma-hairline rounded-md px-3.5 py-3 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-black/20" rows={4}
-                  defaultValue="Always refer to Apple products formally. Never make promises about hardware repair. Escalate all legal threats immediately. Maintain a warm, empathetic tone." />
+                  defaultValue="Protect employee confidentiality. Do not invent company policies or employment facts. Escalate sensitive workplace, medical, legal, payroll, and accommodation matters to an HR specialist." />
               </div>
             </div>
           </Card>
@@ -69,7 +69,7 @@ export default function Settings() {
       {tab === 'model' && (
         <div className="space-y-4">
           <Card className="p-6">
-            <div className="text-xl font-bold text-black mb-4">Model Configuration</div>
+            <div className="text-xl font-bold text-black mb-4">HR Assistant Model</div>
             <div className="space-y-4">
               <div>
                 <label className="text-sm font-medium text-black mb-1.5 block">Model</label>
@@ -101,7 +101,7 @@ export default function Settings() {
               <div className="flex items-center justify-between pt-2">
                 <div className="flex items-center gap-2">
                   <div className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span className="text-sm text-black">Model connected and healthy</span>
+                  <span className="text-sm text-black">Model configured by deployment settings</span>
                 </div>
                 <Button variant="outline" size="sm">Test Connection</Button>
               </div>
@@ -113,9 +113,9 @@ export default function Settings() {
       {tab === 'prompts' && (
         <div className="space-y-4">
           {[
-            { label: 'Intent Classification Prompt', placeholder: 'You are an intent classifier...' },
-            { label: 'Reply Generation Prompt', placeholder: 'You are a customer support agent for {brand}...' },
-            { label: 'Escalation Decision Prompt', placeholder: 'Determine if this message should be escalated...' },
+            { label: 'HR Intent Classification', placeholder: 'Classify the employee HR request...' },
+            { label: 'HR Response Generation', placeholder: 'You are a confidential HR assistant...' },
+            { label: 'Sensitive HR Escalation', placeholder: 'Determine whether this request needs confidential HR review...' },
           ].map(p => (
             <Card key={p.label} className="p-5">
               <div className="flex items-center justify-between mb-3">
@@ -138,7 +138,7 @@ export default function Settings() {
             <div className="text-xl font-bold text-black mb-4">Escalation Rules</div>
             <div className="space-y-3">
               {[
-                { rule: 'Auto-escalate if confidence < threshold', value: threshold, type: 'threshold', setValue: setThreshold },
+                  { rule: 'Review when HR classification confidence is low', value: threshold, type: 'threshold', setValue: setThreshold },
               ].map(r => (
                 <div key={r.rule} className="flex items-center justify-between p-3 bg-figma-soft rounded-lg">
                   <span className="text-sm text-black">{r.rule}</span>
@@ -146,11 +146,11 @@ export default function Settings() {
                 </div>
               ))}
               {[
-                { label: 'Escalate on legal keywords', enabled: true },
-                { label: 'Escalate on fraud indicators', enabled: true },
-                { label: 'Escalate on high-value orders (>$500)', enabled: true },
-                { label: 'Escalate on repeat contacts (3+)', enabled: false },
-                { label: 'Escalate on sentiment score < -0.7', enabled: false },
+                { label: 'Escalate workplace relations concerns', enabled: true },
+                { label: 'Escalate medical and accommodation requests', enabled: true },
+                { label: 'Escalate payroll discrepancies', enabled: true },
+                { label: 'Escalate legal or safety concerns', enabled: true },
+                { label: 'Escalate sensitive employee records', enabled: true },
               ].map(r => (
                 <label key={r.label} className="flex items-center justify-between p-3 bg-figma-soft rounded-lg cursor-pointer">
                   <span className="text-sm text-black">{r.label}</span>
@@ -178,10 +178,10 @@ export default function Settings() {
               </thead>
               <tbody className="divide-y divide-figma-hairline-soft">
                 {[
-                  { name: 'Jamie Liu', role: 'Admin', review: true, approve: true, configure: true, admin: true },
-                  { name: 'Sarah Kim', role: 'Reviewer', review: true, approve: true, configure: false, admin: false },
-                  { name: 'Marcus Lee', role: 'Reviewer', review: true, approve: false, configure: false, admin: false },
-                  { name: 'Alex Wong', role: 'Viewer', review: true, approve: false, configure: false, admin: false },
+                  { name: 'HR Administrator', role: 'Admin', review: true, approve: true, configure: true, admin: true },
+                  { name: 'HR Reviewer', role: 'Reviewer', review: true, approve: true, configure: false, admin: false },
+                  { name: 'People Services', role: 'Reviewer', review: true, approve: false, configure: false, admin: false },
+                  { name: 'HR Observer', role: 'Viewer', review: true, approve: false, configure: false, admin: false },
                 ].map(u => (
                   <tr key={u.name} className="hover:bg-figma-soft">
                     <td className="px-3 py-3">
@@ -219,11 +219,11 @@ export default function Settings() {
               </thead>
               <tbody className="divide-y divide-figma-hairline-soft">
                 {[
-                  { time: '2024-01-15 14:32', user: 'Jamie Liu', action: 'Run Evaluation', resource: 'Dataset v2.3', status: 'success' },
-                  { time: '2024-01-15 13:18', user: 'Sarah Kim', action: 'Approve Label', resource: 'GD-1021', status: 'success' },
-                  { time: '2024-01-15 12:44', user: 'Marcus Lee', action: 'Edit Prompt', resource: 'Reply Generation', status: 'success' },
-                  { time: '2024-01-15 11:32', user: 'Jamie Liu', action: 'Upload Dataset', resource: 'twitter_support_jan.csv', status: 'success' },
-                  { time: '2024-01-15 10:15', user: 'Alex Wong', action: 'Export Report', resource: 'Evaluation Report', status: 'success' },
+                  { time: '2026-11-23 14:32', user: 'HR Administrator', action: 'Review employee request', resource: 'HR-1021', status: 'success' },
+                  { time: '2026-11-23 13:18', user: 'HR Reviewer', action: 'Link employee account', resource: 'ASQ00001', status: 'success' },
+                  { time: '2026-11-23 12:44', user: 'People Services', action: 'Update HR guidance', resource: 'HR assistant', status: 'success' },
+                  { time: '2026-11-23 11:32', user: 'HR Administrator', action: 'Review employee profile', resource: 'ASQ00009', status: 'success' },
+                  { time: '2026-11-23 10:15', user: 'HR Observer', action: 'View HR dashboard', resource: 'HR metrics', status: 'success' },
                 ].map((log, i) => (
                   <tr key={i} className="hover:bg-figma-soft">
                     <td className="px-5 py-3 font-mono text-xs text-black">{log.time}</td>

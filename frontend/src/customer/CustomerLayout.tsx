@@ -1,10 +1,10 @@
 import React, { useState } from 'react'
 
 const navLinks = [
-  { id: 'home', label: 'Support Home' },
-  { id: 'chat', label: 'Chat with AI' },
-  { id: 'tickets', label: 'My Tickets' },
-  { id: 'orders', label: 'Order Status' },
+  { id: 'home', label: 'HR Home' },
+  { id: 'chat', label: 'Ask HR' },
+  { id: 'requests', label: 'My HR Requests' },
+  { id: 'profile', label: 'My Profile' },
 ]
 
 export default function CustomerLayout({
@@ -34,11 +34,11 @@ export default function CustomerLayout({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
               </svg>
             </div>
-            <span className="text-[14px] leading-5 font-semibold text-black">SupportMind</span>
+            <span className="text-[14px] leading-5 font-semibold text-black">HR Assist</span>
           </button>
 
           {/* Desktop nav */}
-          <nav aria-label="Support navigation" className="hidden lg:flex items-center justify-center gap-3 xl:gap-6 h-full">
+          <nav aria-label="Employee navigation" className="hidden lg:flex items-center justify-center gap-3 xl:gap-6 h-full">
             {navLinks.map(link => (
               <button
                 key={link.id}
@@ -70,7 +70,7 @@ export default function CustomerLayout({
               onClick={() => setMenuOpen(!menuOpen)}
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={menuOpen}
-              aria-controls="mobile-support-navigation"
+              aria-controls="mobile-employee-navigation"
               className="lg:hidden size-10 rounded-md p-2 text-black hover:bg-figma-soft cursor-pointer"
             >
               <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -82,7 +82,7 @@ export default function CustomerLayout({
 
         {/* Mobile menu */}
         {menuOpen && (
-          <nav id="mobile-support-navigation" aria-label="Mobile support navigation" className="lg:hidden border-t border-figma-hairline-soft px-4 py-3 space-y-1">
+          <nav id="mobile-employee-navigation" aria-label="Mobile employee navigation" className="lg:hidden border-t border-figma-hairline-soft px-4 py-3 space-y-1">
             {navLinks.map(link => (
               <button
                 key={link.id}
@@ -106,41 +106,41 @@ export default function CustomerLayout({
       <footer className="mt-24 bg-black text-white">
         <div className="mx-auto max-w-7xl px-4 pb-8 pt-20 sm:px-8 sm:pt-32">
           <div className="mb-14 text-6xl font-light tracking-[-0.04em] sm:text-7xl">
-            SupportMind
+            HR Assist
           </div>
 
           <div className="grid grid-cols-1 gap-12 pb-16 sm:grid-cols-3 sm:gap-16">
             <div>
-              <div className="mb-7 font-mono text-sm uppercase tracking-widest">Support</div>
+              <div className="mb-7 font-mono text-sm uppercase tracking-widest">Employee services</div>
               <div className="flex flex-col items-start gap-4 text-xl font-light sm:text-2xl">
-                <a href="#" className="hover:underline">Help Center</a>
-                <a href="#" className="hover:underline">Safety</a>
-                <a href="#" className="hover:underline">Contact us</a>
+                <button onClick={() => onNavigate('chat')} className="hover:underline">Ask HR</button>
+                <button onClick={() => onNavigate('requests')} className="hover:underline">My HR requests</button>
+                <button onClick={() => onNavigate('profile')} className="hover:underline">My profile</button>
               </div>
             </div>
 
             <div>
-              <div className="mb-7 font-mono text-sm uppercase tracking-widest">AI Support</div>
+              <div className="mb-7 font-mono text-sm uppercase tracking-widest">HR guidance</div>
               <div className="flex flex-col items-start gap-4 text-xl font-light sm:text-2xl">
-                <a href="#" className="hover:underline">How it works</a>
-                <a href="#" className="hover:underline">Responsible AI</a>
-                <a href="#" className="hover:underline">System status</a>
+                <span>Employee records</span>
+                <span>Leave and benefits</span>
+                <span>Workplace questions</span>
               </div>
             </div>
 
             <div>
-              <div className="mb-7 font-mono text-sm uppercase tracking-widest">SupportMind</div>
+              <div className="mb-7 font-mono text-sm uppercase tracking-widest">HR Assist</div>
               <div className="flex flex-col items-start gap-4 text-xl font-light sm:text-2xl">
-                <a href="#" className="hover:underline">About</a>
-                <a href="#" className="hover:underline">Accessibility</a>
-                <a href="#" className="hover:underline">Careers</a>
+                <span>Confidential support</span>
+                <span>Employee services</span>
+                <span>HR team</span>
               </div>
             </div>
           </div>
 
           <div className="flex flex-col gap-5 border-t border-white/20 pt-8 font-mono text-xs uppercase tracking-widest sm:flex-row sm:items-center sm:justify-between sm:text-sm">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span>© 2026 SupportMind AI</span>
+              <span>© 2026 HR Assist</span>
               <span aria-hidden="true">·</span>
               <a href="#" className="hover:underline">Privacy</a>
               <span aria-hidden="true">·</span>
@@ -149,7 +149,7 @@ export default function CustomerLayout({
             <div className="flex items-center gap-3">
               <span>English (US)</span>
               <span aria-hidden="true">·</span>
-              <span>USD</span>
+              <span>Employee portal</span>
             </div>
           </div>
         </div>

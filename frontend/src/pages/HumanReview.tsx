@@ -2,12 +2,12 @@ import React, { useState } from 'react'
 import { Badge, Button, Card, Input, Select, RiskMeter } from '../components/ui'
 
 const queue = [
-  { id: 'HR-881', priority: 'urgent', message: "Someone has charged $5,000 on my Apple account fraudulently!", reason: 'Account Security', risk: 'critical' as const, assigned: 'Sarah K.', status: 'in-review', age: '15m' },
-  { id: 'HR-880', priority: 'high', message: "I need a lawyer, your company has violated consumer law!", reason: 'Legal Concern', risk: 'high' as const, assigned: null, status: 'open', age: '23m' },
-  { id: 'HR-879', priority: 'high', message: "My elderly mother is confused and can't access her account", reason: 'Sensitive Issue', risk: 'high' as const, assigned: 'Marcus L.', status: 'in-review', age: '41m' },
-  { id: 'HR-878', priority: 'medium', message: "This is the 5th time I've contacted support about this issue", reason: 'Low Confidence', risk: 'medium' as const, assigned: 'Jamie L.', status: 'in-review', age: '1h 2m' },
-  { id: 'HR-877', priority: 'medium', message: "I'm a celebrity and my account needs immediate attention", reason: 'High Value Customer', risk: 'medium' as const, assigned: null, status: 'open', age: '1h 18m' },
-  { id: 'HR-876', priority: 'low', message: "I think there might be an issue with my subscription renewal", reason: 'Low Confidence', risk: 'low' as const, assigned: 'Alex W.', status: 'resolved', age: '2h 5m' },
+  { id: 'HR-881', priority: 'urgent', message: "I am concerned about retaliation after reporting a safety issue.", reason: 'Confidential workplace concern', risk: 'critical' as const, assigned: 'HR Reviewer', status: 'in-review', age: '15m' },
+  { id: 'HR-880', priority: 'high', message: "My latest payslip does not reflect the approved compensation change.", reason: 'Payroll discrepancy', risk: 'high' as const, assigned: null, status: 'open', age: '23m' },
+  { id: 'HR-879', priority: 'high', message: "I would like to discuss a workplace accommodation.", reason: 'Accommodation review', risk: 'high' as const, assigned: 'People Services', status: 'in-review', age: '41m' },
+  { id: 'HR-878', priority: 'medium', message: "My leave balance does not include my approved absence.", reason: 'Employee record verification', risk: 'medium' as const, assigned: 'HR Reviewer', status: 'in-review', age: '1h 2m' },
+  { id: 'HR-877', priority: 'medium', message: "Where can I find the professional development benefit?", reason: 'Benefits guidance', risk: 'medium' as const, assigned: null, status: 'open', age: '1h 18m' },
+  { id: 'HR-876', priority: 'low', message: "I need help finding the annual leave request form.", reason: 'HR process guidance', risk: 'low' as const, assigned: 'People Services', status: 'resolved', age: '2h 5m' },
 ]
 
 const priorityColors: Record<string, string> = {
@@ -32,9 +32,9 @@ export default function HumanReview() {
     <div className="px-6 py-12 lg:px-12 lg:py-16 space-y-12 max-w-7xl mx-auto">
       <div className="editorial-section bg-figma-coral flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <div className="editorial-eyebrow mb-3">Human in the loop</div>
-          <h1 className="editorial-page-title text-black">Human Review Queue</h1>
-          <p className="text-lg font-light text-black mt-3">Escalated conversations requiring human attention</p>
+          <div className="editorial-eyebrow mb-3">Confidential employee requests</div>
+          <h1 className="editorial-page-title text-black">HR Review Queue</h1>
+          <p className="text-lg font-light text-black mt-3">Employee requests requiring specialist review</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex gap-2 text-center">
@@ -143,12 +143,12 @@ export default function HumanReview() {
 
             <div className="space-y-4">
               <div className="bg-figma-soft rounded-lg p-3">
-                <div className="text-sm text-black mb-1.5">Customer Message</div>
+                <div className="text-sm text-black mb-1.5">Employee request</div>
                 <p className="text-sm text-black leading-relaxed">{selected.message}</p>
               </div>
 
               <div>
-                <div className="text-sm text-black mb-2">Risk Assessment</div>
+                <div className="text-sm text-black mb-2">Sensitivity assessment</div>
                 <RiskMeter level={selected.risk} />
               </div>
 
@@ -165,7 +165,7 @@ export default function HumanReview() {
 
               {selected.assigned && (
                 <div>
-                  <div className="text-sm text-black mb-1">Assigned To</div>
+                  <div className="text-sm text-black mb-1">Assigned HR specialist</div>
                   <div className="flex items-center gap-2">
                     <div className="w-6 h-6 rounded-full bg-figma-lilac flex items-center justify-center text-sm font-semibold text-black">
                       {selected.assigned.split(' ').map(n => n[0]).join('')}
@@ -176,9 +176,9 @@ export default function HumanReview() {
               )}
 
               <div className="space-y-2 pt-2">
-                <Button variant="primary" size="sm" className="w-full">Approve & Resolve</Button>
-                <Button variant="outline" size="sm" className="w-full">Assign to Agent</Button>
-                <Button variant="danger" size="sm" className="w-full">Reject</Button>
+                <Button variant="primary" size="sm" className="w-full">Mark reviewed</Button>
+                <Button variant="outline" size="sm" className="w-full">Assign HR specialist</Button>
+                <Button variant="danger" size="sm" className="w-full">Return for follow-up</Button>
               </div>
             </div>
           </Card>

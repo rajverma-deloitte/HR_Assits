@@ -6,7 +6,7 @@ import {
   useState,
 } from "react";
 import { LIVE_CASE_ID, useEscalation } from "../lib/escalation";
-import { apiFetch } from "../lib/api";
+import { apiFetch, responseError } from "../lib/api";
 
 type Message = {
   id: string;
@@ -41,10 +41,10 @@ type BackendResponse = {
 };
 
 const quickReplies = [
-  "Track my order",
-  "Start a return",
-  "Account issue",
-  "Payment problem",
+  "What is my employee code?",
+  "How do I request time off?",
+  "Where can I find my benefits?",
+  "How do I update my profile?",
 ];
 
 export default function ChatPage() {
@@ -168,7 +168,7 @@ useEffect(() => {
          * CALL FASTAPI
          * ----------------------------------------------------------
          */
-const response = await apiFetch("/customer/query", {
+const response = await apiFetch("/employee/query", {
   method: "POST",
   headers: {
     Accept: "application/json",
@@ -187,9 +187,7 @@ const response = await apiFetch("/customer/query", {
 });
 
         if (!response.ok) {
-          throw new Error(
-            `Backend returned HTTP ${response.status}`,
-          );
+          throw new Error(await responseError(response));
         }
 
         const data =
@@ -293,14 +291,14 @@ const response = await apiFetch("/customer/query", {
         }
       } catch (err) {
         console.error(
-          "Support API error:",
+          "HR API error:",
           err,
         );
 
         const errorText =
           err instanceof Error
             ? err.message
-            : "Unable to connect to the support backend.";
+            : "Unable to connect to the HR backend.";
 
         setError(errorText);
 
@@ -308,7 +306,7 @@ const response = await apiFetch("/customer/query", {
           id: `${Date.now()}-error`,
           role: "assistant",
           content:
-            "Sorry, I couldn't connect to the support system right now. Please try again.",
+            "Sorry, I couldn't connect to the HR assistant right now. Please try again.",
           timestamp: new Date(),
         };
 
@@ -352,7 +350,7 @@ const response = await apiFetch("/customer/query", {
     dispatch({
       type: 'ESCALATE',
       caseId: LIVE_CASE_ID,
-      reason: escalation.reason || 'Customer requested human support',
+      reason: escalation.reason || 'Employee requested HR support',
       category: 'manual_request',
       severity: 'medium',
       aiSummary: liveCase.messages
@@ -367,7 +365,7 @@ const response = await apiFetch("/customer/query", {
       id: `${Date.now()}-human`,
       role: "assistant",
       content:
-        "I've submitted your request to a human support agent. A specialist will take over from here.",
+        "I've submitted your request to an HR specialist. You'll see their reply under My requests.",
       timestamp: new Date(),
     };
 
@@ -384,7 +382,7 @@ const response = await apiFetch("/customer/query", {
       id: `${Date.now()}-continue`,
       role: "assistant",
       content:
-        "No problem. I'll continue helping you with AI support.",
+        "No problem. I'll continue helping you with the HR assistant.",
       timestamp: new Date(),
     };
 
@@ -404,50 +402,17 @@ const response = await apiFetch("/customer/query", {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
+    <div className="min-h-[calc(100vh-7rem)] bg-[#f7f8f6] flex flex-col">
 
       {/* ======================================================
           HEADER
       ======================================================= */}
-      <header className="bg-white border-b border-slate-200">
-        <div className="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
-
-          <div>
-            <h1 className="text-xl font-bold text-slate-900">
-              SupportMind
-            </h1>
-
-            <p className="text-xs text-slate-500">
-              AI SUPPORT
-            </p>
-          </div>
-
-          <div className="flex items-center gap-3">
-
-            <div className="hidden sm:block text-right">
-              <p className="text-sm font-semibold text-slate-800">
-                {liveCase.customerName}
-              </p>
-
-              <p className="text-xs text-slate-500">
-                {liveCase.customerEmail}
-              </p>
-            </div>
-
-            <div className="h-10 w-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-semibold">
-              {liveCase.customerInitials}
-            </div>
-
-          </div>
-        </div>
-      </header>
-
       {/* ======================================================
           MAIN
       ======================================================= */}
-      <main className="flex-1 w-full max-w-4xl mx-auto px-3 sm:px-6 py-6">
+      <main className="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-8 py-6">
 
-        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden flex flex-col min-h-[75vh]">
+        <div className="bg-white rounded-md border border-[#e2e7e0] overflow-hidden flex flex-col min-h-[calc(100vh-11rem)]">
 
           {/* ==================================================
               CHAT HEADER
@@ -457,7 +422,7 @@ const response = await apiFetch("/customer/query", {
             <div>
 
               <h2 className="font-semibold text-slate-900">
-                {humanActive ? `Chat with ${liveCase.assignedAgent}` : 'Chat with AI'}
+                {humanActive ? `Chat with ${liveCase.assignedAgent}` : 'Agent chat'}
               </h2>
 
               <div className="flex items-center gap-2 mt-1">
@@ -479,26 +444,29 @@ const response = await apiFetch("/customer/query", {
                   {humanRequested
                     ? liveCase.status === 'human_active'
                       ? `${liveCase.assignedAgent} is helping you`
-                      : "Human agent requested"
+                      : "HR specialist requested"
                     : isLoading
                       ? "AI is thinking..."
                       : escalation
                         ? "Human assistance available"
-                        : "AI Support Online"}
+                        : "HR Assistant Online"}
 
                 </span>
 
               </div>
             </div>
 
+            <div className="flex items-center gap-3">
+              <span className="flex size-9 items-center justify-center rounded-full bg-[#1a1e19] text-xs font-semibold text-white">{liveCase.customerInitials}</span>
             <button
               type="button"
               onClick={handleNewChat}
               disabled={isLoading || humanRequested}
-              className="text-sm px-3 py-2 rounded-lg border border-slate-200 hover:bg-slate-50 transition"
+              className="text-sm px-3 py-2 rounded-md border border-slate-200 hover:bg-slate-50 transition"
             >
               New Chat
             </button>
+            </div>
 
           </div>
 
@@ -596,7 +564,7 @@ const response = await apiFetch("/customer/query", {
                   <div className="flex-1">
 
                     <h3 className="font-semibold text-orange-900">
-                      Human support is available
+                      HR assistance is available
                     </h3>
 
                     <p className="text-sm text-orange-800 mt-1">
@@ -612,7 +580,7 @@ const response = await apiFetch("/customer/query", {
                         }
                         className="px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-medium hover:bg-orange-700 transition"
                       >
-                        Contact human agent
+                        Contact HR
                       </button>
 
                       <button
@@ -650,11 +618,11 @@ const response = await apiFetch("/customer/query", {
                 <div>
 
                   <p className="font-semibold text-blue-900">
-                    {humanActive ? 'Human agent connected' : 'Human agent requested'}
+                    {humanActive ? 'HR specialist connected' : 'HR specialist requested'}
                   </p>
 
                   <p className="text-sm text-blue-800">
-                    {humanActive ? 'Connected to human support.' : 'Your conversation has been handed off for human support.'}
+                    {humanActive ? 'Connected to an HR specialist.' : 'Your request has been handed off to HR.'}
                   </p>
 
                 </div>
@@ -731,7 +699,7 @@ const response = await apiFetch("/customer/query", {
                     ? "Human agent has been requested"
                     : "Type your message..."
                 }
-                className="min-w-0 flex-1 h-11 rounded-xl border border-slate-200 px-4 text-sm outline-none focus:ring-2 focus:ring-slate-300 transition-opacity disabled:bg-slate-100 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="min-w-0 flex-1 h-11 rounded-md border border-slate-200 px-4 text-sm outline-none focus:ring-2 focus:ring-[#86bc25]/40 transition-opacity disabled:bg-slate-100 disabled:opacity-60 disabled:cursor-not-allowed"
               />
 
               <button
@@ -742,7 +710,7 @@ const response = await apiFetch("/customer/query", {
                   waitingForAgent
                 }
                 title={waitingForAgent ? 'Waiting for an agent' : isLoading ? 'Waiting for AI response' : !input.trim() ? 'Type a message to send' : 'Send message'}
-                className="h-11 min-w-28 shrink-0 px-5 rounded-xl bg-slate-900 text-white text-sm font-medium transition-opacity hover:bg-slate-800 disabled:opacity-50 disabled:hover:bg-slate-900 disabled:cursor-not-allowed"
+                className="h-11 min-w-20 shrink-0 px-5 rounded-md bg-[#86bc25] text-black text-sm font-semibold transition-opacity hover:bg-[#74a620] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {isLoading
                   ? "Waiting..."

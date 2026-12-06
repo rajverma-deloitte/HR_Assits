@@ -8,7 +8,7 @@ function nowStr() {
   return new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 }
 
-const AGENT_NAME = 'Jordan Lee'
+const AGENT_NAME = 'HR Specialist'
 
 const icons = {
   headset: <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 10a6 6 0 00-12 0v5a2 2 0 002 2h1v-6H6m12 0h-3v6h1a2 2 0 002-2v-5zm0 7a4 4 0 01-4 4h-2" /></svg>,
@@ -84,7 +84,7 @@ function ConversationMessage({ message, customerInitials }: { message: Escalatio
         <div className="w-7 h-7 rounded-lg bg-figma-lilac text-black flex items-center justify-center text-sm font-semibold shrink-0">{customerInitials}</div>
       )}
       <div className={`agent-message-content ${isCustomer ? '' : 'text-right'}`}>
-        {isAgent && <div className="text-sm text-black mb-1 mr-1">You (Jordan Lee)</div>}
+        {isAgent && <div className="text-sm text-black mb-1 mr-1">You (HR Specialist)</div>}
         <div className={`agent-message-bubble inline-block text-left ${
           isCustomer
             ? 'bg-figma-soft text-black rounded-tl-sm'
@@ -98,7 +98,7 @@ function ConversationMessage({ message, customerInitials }: { message: Escalatio
       </div>
       {!isCustomer && (
         <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-sm font-semibold ${isAgent ? 'bg-black text-white' : 'bg-figma-lilac text-black'}`}>
-          {isAgent ? 'JL' : icons.sparkle}
+          {isAgent ? 'HR' : icons.sparkle}
         </div>
       )}
     </div>
@@ -154,14 +154,14 @@ export default function AgentWorkspace() {
     if (!item) return
     setSelectedId(item.id)
     dispatch({ type: 'TAKE_CASE', caseId: item.id, agentName: AGENT_NAME })
-    setDraft(`Hi ${item.customerName.split(' ')[0]}, I'm Jordan, a human support specialist. I've reviewed your full conversation and I'll take ownership of this from here. Let me look into this for you now.`)
-    setNotice(`You've taken case ${item.id}. The customer has been notified.`)
+    setDraft(`Hi ${item.customerName.split(' ')[0]}, I'm an HR specialist. I've reviewed your request and will follow up with you here.`)
+    setNotice(`You've taken HR request ${item.id}. The employee has been notified.`)
   }
 
   function releaseToAI() {
     if (!selected) return
     dispatch({ type: 'RELEASE_TO_AI', caseId: selected.id })
-    setNotice(`${selected.id} returned to AI assistant.`)
+    setNotice(`${selected.id} returned to HR Assist.`)
   }
 
   function sendReply() {
@@ -172,19 +172,19 @@ export default function AgentWorkspace() {
       message: { id: uid(), sender: 'agent', text: draft.trim(), time: nowStr() },
     })
     setDraft('')
-    setNotice('Reply sent to the customer.')
+    setNotice('Response sent to the employee.')
   }
 
   function resolveCase() {
     if (!selected) return
     dispatch({ type: 'RESOLVE_CASE', caseId: selected.id })
     setResolveOpen(false)
-    setNotice(`${selected.id} resolved and added to the quality-review stream.`)
+    setNotice(`${selected.id} marked reviewed.`)
   }
 
   function reassignCase() {
     setReassignOpen(false)
-    setNotice(`${selected?.id} reassigned to the Account Security team.`)
+    setNotice(`${selected?.id} reassigned to People Services.`)
   }
 
   const pendingCount = cases.filter(c => c.status === 'pending_human').length
@@ -197,15 +197,15 @@ export default function AgentWorkspace() {
         <div className="agent-workspace-brand">
           <div className="agent-workspace-icon">{icons.headset}</div>
           <div>
-            <div className="agent-workspace-eyebrow">Human operations</div>
+            <div className="agent-workspace-eyebrow">People operations</div>
             <div className="agent-workspace-title">
-              <h1>Agent Workspace</h1>
-              <span className="agent-workspace-tag">Human Support only</span>
+              <h1>HR Case Workspace</h1>
+              <span className="agent-workspace-tag">HR Operations</span>
             </div>
           </div>
         </div>
         <div className="agent-workspace-toolbar">
-          <div className="agent-workspace-counts" role="group" aria-label="Case queue summary">
+          <div className="agent-workspace-counts" role="group" aria-label="HR request queue summary">
             <span><strong>{pendingCount}</strong> waiting</span>
             <span><strong>{activeCount}</strong> active</span>
           </div>
@@ -216,7 +216,7 @@ export default function AgentWorkspace() {
                 const next = queueCases.find(c => c.status === 'pending_human')
                 if (next) takeCase(next)
               }}>
-                Claim next case
+                Take next request
               </Button>
             )}
           </div>
@@ -233,11 +233,11 @@ export default function AgentWorkspace() {
 
       <div className="agent-workspace-rows">
         {/* Queue sidebar */}
-        <section className="agent-queue-section" aria-label="Escalation queue">
+        <section className="agent-queue-section" aria-label="HR review queue">
           <div className="agent-queue-toolbar">
-            <h2>Escalation queue</h2>
+            <h2>HR review queue</h2>
             <Input
-              placeholder="Search cases"
+              placeholder="Search HR requests"
               value={caseSearch}
               onChange={setCaseSearch}
               className="agent-case-search"
@@ -248,7 +248,7 @@ export default function AgentWorkspace() {
                 active={queueFilter}
                 onChange={setQueueFilter}
                 tabs={[
-                  { id: 'queue', label: `Queue ${queueCases.length}` },
+                  { id: 'queue', label: `Pending ${queueCases.length}` },
                   { id: 'all', label: `All ${allVisible.length}` },
                 ]}
               />
@@ -273,11 +273,11 @@ export default function AgentWorkspace() {
         </section>
 
         {/* Main conversation */}
-        <section className="agent-conversation-section" aria-label="Case conversation">
+        <section className="agent-conversation-section" aria-label="HR request conversation">
           {!selected ? (
             <div className="agent-empty">
               <div className="mx-auto mb-3 flex size-11 items-center justify-center rounded-full bg-figma-soft text-black">{icons.headset}</div>
-              <div className="text-sm font-medium text-black">Select a case to get started</div>
+              <div className="text-sm font-medium text-black">Select an HR request to get started</div>
             </div>
           ) : (
             <div>
@@ -299,11 +299,11 @@ export default function AgentWorkspace() {
                 </div>
                 <div className="agent-case-controls">
                   {selected.status === 'pending_human' && (
-                    <Button variant="primary" size="sm" icon={icons.user} onClick={() => takeCase()}>Take case</Button>
+                    <Button variant="primary" size="sm" icon={icons.user} onClick={() => takeCase()}>Take request</Button>
                   )}
                   {selected.status === 'human_active' && (
                     <>
-                      <Button variant="outline" size="sm" icon={icons.robot} onClick={releaseToAI}>Return to AI</Button>
+                      <Button variant="outline" size="sm" icon={icons.robot} onClick={releaseToAI}>Return to HR Assist</Button>
                       <Button variant="outline" size="sm" onClick={() => setReassignOpen(true)}>Reassign</Button>
                       <Button variant="primary" size="sm" icon={icons.check} onClick={() => setResolveOpen(true)}>Resolve</Button>
                     </>
@@ -317,7 +317,7 @@ export default function AgentWorkspace() {
               {/* Pending human — big CTA */}
               {selected.status === 'pending_human' && (
                 <div className="agent-waiting-notice">
-                  {icons.clock}<span>Waiting for an agent to take this case.</span>
+                  {icons.clock}<span>Waiting for an HR specialist to take this request.</span>
                 </div>
               )}
 
@@ -337,22 +337,22 @@ export default function AgentWorkspace() {
                 <div className="agent-composer">
                   <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
                     <div className="flex items-center gap-2">
-                      <div className="text-sm font-semibold text-black">Reply to {selected.customerName.split(' ')[0]}</div>
-                      <Badge variant="success" size="sm">Human reply</Badge>
+                      <div className="text-sm font-semibold text-black">HR response to {selected.customerName.split(' ')[0]}</div>
+                      <Badge variant="success" size="sm">HR response</Badge>
                     </div>
                     <Button
                       variant="ghost"
                       size="sm"
                       icon={icons.sparkle}
                       onClick={() => {
-                        setDraft(`Hi ${selected.customerName.split(' ')[0]}, I've reviewed everything and I'm working on a resolution now. I'll update you within the next few minutes.`)
+                        setDraft(`Hi ${selected.customerName.split(' ')[0]}, I've reviewed your HR request and will follow up with the next steps.`)
                       }}
                     >
                       Improve draft
                     </Button>
                   </div>
                   <textarea
-                    aria-label="Reply to customer"
+                    aria-label="HR response to employee"
                     dir="ltr"
                     rows={3}
                     value={draft}
@@ -362,7 +362,7 @@ export default function AgentWorkspace() {
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 mt-3">
                     <div className="flex items-center gap-2 text-sm text-black">
                       <div className="text-black">{icons.shield}</div>
-                      Customer data verified · Reply will be logged
+                      Employee information verified · Response will be logged
                     </div>
                     <div className="flex gap-2 sm:ml-auto">
                       <Button variant="outline" size="sm" icon={icons.note} onClick={() => setNotice('Internal note saved.')}>Add note</Button>
@@ -386,12 +386,12 @@ export default function AgentWorkspace() {
 
         {/* Context panel */}
         {selected && (
-          <section className="agent-context-section" aria-label="Case context">
+          <section className="agent-context-section" aria-label="HR request context">
             <div className="agent-context-body">
-              <div className="agent-context-tabs" role="tablist" aria-label="Case details">
+              <div className="agent-context-tabs" role="tablist" aria-label="Employee details">
                 {[
-                  { id: 'customer', label: 'Customer' },
-                  { id: 'ai', label: 'AI context' },
+                  { id: 'customer', label: 'Employee' },
+                  { id: 'ai', label: 'HR context' },
                 ].map(tab => (
                   <button key={tab.id} id={`context-tab-${tab.id}`} role="tab" aria-selected={contextTab === tab.id} aria-controls="case-context-panel" onClick={() => setContextTab(tab.id)}>{tab.label}</button>
                 ))}
@@ -403,13 +403,13 @@ export default function AgentWorkspace() {
                     <span className="agent-avatar">{selected.customerInitials}</span>
                     <div>
                       <div className="text-sm font-semibold text-black">{selected.customerName}</div>
-                      <div className="text-sm text-black">Customer since 2021 · Verified</div>
+                      <div className="text-sm text-black">Employee record · Verified</div>
                     </div>
                   </div>
                   <dl className="agent-context-facts">
                     {[
-                      ['Order', selected.order],
-                      ['Value', selected.value],
+                      ['Record', selected.order],
+                      ['Sensitivity', selected.value],
                       ['Channel', selected.channel],
                       ['Turn count', String(selected.turnCount)],
                       ['Intent', selected.intent],
@@ -423,8 +423,8 @@ export default function AgentWorkspace() {
                     ))}
                   </dl>
                   <div className="agent-context-note">
-                    <span>Internal note</span>
-                    <Input placeholder="Add a note visible only to agents" value={internalNote} onChange={setInternalNote} />
+                    <span>HR note</span>
+                    <Input placeholder="Add a note visible only to HR" value={internalNote} onChange={setInternalNote} />
                   </div>
                 </div>
               ) : (
@@ -453,14 +453,14 @@ export default function AgentWorkspace() {
 
                   {selected.escalationReason && (
                     <div className="rounded-lg bg-figma-cream border border-figma-hairline p-4">
-                      <div className="text-sm font-semibold text-black">Why this was escalated</div>
+                      <div className="text-sm font-semibold text-black">Why HR review is needed</div>
                       <div className="text-sm text-black leading-relaxed mt-2">{selected.escalationReason}</div>
                     </div>
                   )}
 
                   {selected.aiSummary ? (
                     <div className="rounded-lg bg-figma-lilac border border-figma-hairline p-4">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-black">{icons.sparkle}AI handoff summary</div>
+                      <div className="flex items-center gap-2 text-sm font-semibold text-black">{icons.sparkle}HR assistant summary</div>
                       <div className="text-sm text-black/80 leading-relaxed mt-2">{selected.aiSummary}</div>
                     </div>
                   ) : (
@@ -487,9 +487,9 @@ export default function AgentWorkspace() {
               <summary>Resolution checklist</summary>
               <div className="agent-checklist">
                 {[
-                  { label: 'Identity or order verified', done: selected.turnCount > 0 },
-                  { label: 'Customer concern understood', done: selected.turnCount > 1 },
-                  { label: 'Policy and sources reviewed', done: selected.status === 'human_active' },
+                  { label: 'Employee identity verified', done: selected.turnCount > 0 },
+                  { label: 'HR concern understood', done: selected.turnCount > 1 },
+                  { label: 'HR guidance and sources reviewed', done: selected.status === 'human_active' },
                   { label: 'Next step clearly communicated', done: selected.messages.some(m => m.sender === 'agent') },
                 ].map(item => (
                   <div key={item.label} className="flex items-center gap-2 text-sm text-black">
@@ -511,45 +511,45 @@ export default function AgentWorkspace() {
           <Modal open={resolveOpen} onClose={() => setResolveOpen(false)} title={`Resolve ${selected.id}`}>
             <div className="space-y-4">
               <div className="rounded-lg bg-figma-mint border border-figma-hairline p-4 text-sm text-black">
-                Confirm the outcome before closing this customer conversation.
+                Confirm the outcome before closing this HR request.
               </div>
               <div>
-                <div className="text-sm font-medium text-black mb-2">Resolution outcome</div>
+                <div className="text-sm font-medium text-black mb-2">HR outcome</div>
                 <Select
                   value={resolution}
                   onChange={setResolution}
                   className="w-full"
                   options={[
-                    { value: 'replacement', label: 'Replacement or recovery initiated' },
-                    { value: 'refund', label: 'Refund approved' },
-                    { value: 'information', label: 'Information provided' },
-                    { value: 'fixed', label: 'Issue fixed during conversation' },
+                    { value: 'information', label: 'HR guidance provided' },
+                    { value: 'payroll', label: 'Payroll follow-up requested' },
+                    { value: 'leave', label: 'Leave request follow-up requested' },
+                    { value: 'workplace', label: 'Workplace specialist follow-up requested' },
                   ]}
                 />
               </div>
               <div>
-                <div className="text-sm font-medium text-black mb-2">Private resolution note</div>
-                <Input placeholder="Summarize the action taken" value={internalNote} onChange={setInternalNote} />
+                <div className="text-sm font-medium text-black mb-2">Confidential HR note</div>
+                <Input placeholder="Summarize the HR follow-up" value={internalNote} onChange={setInternalNote} />
               </div>
               <div className="flex gap-2">
                 <Button variant="secondary" className="flex-1" onClick={() => setResolveOpen(false)}>Cancel</Button>
-                <Button variant="primary" className="flex-1" icon={icons.check} onClick={resolveCase}>Resolve case</Button>
+                <Button variant="primary" className="flex-1" icon={icons.check} onClick={resolveCase}>Close HR request</Button>
               </div>
             </div>
           </Modal>
 
-          <Modal open={reassignOpen} onClose={() => setReassignOpen(false)} title="Reassign case">
+          <Modal open={reassignOpen} onClose={() => setReassignOpen(false)} title="Reassign HR request">
             <div className="space-y-4">
-              <div className="text-sm text-black">Move {selected.id} to a specialist team. The full conversation and AI context will be preserved.</div>
+              <div className="text-sm text-black">Move {selected.id} to an HR specialist. The full conversation and HR context will be preserved.</div>
               <Select
-                value="security"
+                value="people"
                 onChange={() => undefined}
                 className="w-full"
                 options={[
-                  { value: 'security', label: 'Account Security' },
-                  { value: 'payments', label: 'Payments & Billing' },
-                  { value: 'orders', label: 'Orders & Delivery' },
-                  { value: 'senior', label: 'Senior Support' },
+                  { value: 'payroll', label: 'Payroll & Compensation' },
+                  { value: 'benefits', label: 'Benefits & Leave' },
+                  { value: 'relations', label: 'Workplace Relations' },
+                  { value: 'people', label: 'People Services' },
                 ]}
               />
               <div className="flex gap-2">

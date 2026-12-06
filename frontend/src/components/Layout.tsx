@@ -1,18 +1,10 @@
 import React, { useState } from 'react'
 
 const navItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: <GridIcon /> },
-  { id: 'conversations', label: 'Conversations', icon: <MessageIcon /> },
-  { id: 'intents', label: 'Intents', icon: <TagIcon /> },
-  { id: 'reply-studio', label: 'Reply Generation', icon: <SparkleIcon /> },
-  { id: 'escalations', label: 'Escalations', icon: <AlertIcon /> },
-  { id: 'evaluation', label: 'Evaluation', icon: <ChartIcon /> },
-  { id: 'golden-dataset', label: 'Golden Dataset', icon: <DatabaseIcon /> },
-  { id: 'failure-analysis', label: 'Failure Analysis', icon: <BugIcon /> },
-  { id: 'human-review', label: 'Human Review', icon: <UserCheckIcon /> },
-  { id: 'agent-workspace', label: 'Agent Workspace', icon: <HeadsetIcon /> },
-  { id: 'system-diagram', label: 'System Diagram', icon: <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 5a1 1 0 011-1h14a1 1 0 011 1v2a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM4 13a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H5a1 1 0 01-1-1v-6zM16 13a1 1 0 011-1h2a1 1 0 011 1v6a1 1 0 01-1 1h-2a1 1 0 01-1-1v-6z"/></svg> },
-  { id: 'persona-flow', label: 'Personas & Flows', icon: <UsersFlowIcon /> },
+  { id: 'dashboard', label: 'HR Dashboard', icon: <GridIcon /> },
+  { id: 'employees', label: 'Employee Directory', icon: <UsersFlowIcon /> },
+  { id: 'agent-workspace', label: 'HR Case Workspace', icon: <HeadsetIcon /> },
+  { id: 'human-review', label: 'HR Review', icon: <UserCheckIcon /> },
   { id: 'settings', label: 'Settings', icon: <SettingsIcon /> },
 ]
 
@@ -41,8 +33,8 @@ export default function Layout({ activePage, onNavigate, children }: {
             </svg>
           </div>
           <div className="min-w-0">
-            <div className="text-[14px] leading-5 whitespace-nowrap font-semibold text-black">SupportMind</div>
-            <div className="text-[10px] leading-4 whitespace-nowrap font-mono uppercase tracking-normal text-black">AI Ops Platform</div>
+            <div className="text-[14px] leading-5 whitespace-nowrap font-semibold text-black">HR Assist</div>
+            <div className="text-[10px] leading-4 whitespace-nowrap font-mono uppercase tracking-normal text-black">People Operations</div>
           </div>
         </div>
 
@@ -50,9 +42,9 @@ export default function Layout({ activePage, onNavigate, children }: {
         <div className="mx-3 mt-3 mb-2 px-3 py-2 bg-figma-mint rounded-md">
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-sm font-medium text-black">Model Healthy</span>
+            <span className="text-sm font-medium text-black">HR Assistant Ready</span>
           </div>
-          <div className="text-xs text-black mt-0.5 font-mono uppercase tracking-wider">gpt-4o-mini · v2.3.1</div>
+          <div className="text-xs text-black mt-0.5 font-mono uppercase tracking-wider">Employee services · v1</div>
         </div>
 
         {/* Nav */}
@@ -78,16 +70,16 @@ export default function Layout({ activePage, onNavigate, children }: {
         {/* Footer info */}
         <div className="px-4 py-3 border-t border-figma-hairline-soft space-y-1">
           <div className="flex items-center justify-between">
-            <span className="text-sm text-black">Dataset</span>
-            <span className="text-xs font-mono text-black">12,847 records</span>
+            <span className="text-sm text-black">Employees</span>
+            <span className="text-xs font-mono text-black">20,000 profiles</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm text-black">Last eval</span>
-            <span className="text-xs font-mono text-black">2h ago</span>
+            <span className="text-sm text-black">Profile index</span>
+            <span className="text-xs font-mono text-black">Connected</span>
           </div>
           <div className="flex items-center justify-between">
-            <span className="text-sm text-black">Brand</span>
-            <span className="text-xs font-mono text-black">AppleCare</span>
+            <span className="text-sm text-black">Service</span>
+            <span className="text-xs font-mono text-black">HR</span>
           </div>
         </div>
       </aside>
@@ -117,7 +109,7 @@ export default function Layout({ activePage, onNavigate, children }: {
             </svg>
             <input
               type="text"
-              placeholder="Search conversations, intents..."
+              placeholder="Search employees or HR requests..."
               value={searchVal}
               onChange={e => setSearchVal(e.target.value)}
               className="w-full pl-9 pr-4 py-2 text-sm bg-white border border-figma-hairline rounded-md placeholder-black focus:outline-none focus:ring-2 focus:ring-black/20 focus:border-black"
@@ -152,8 +144,8 @@ export default function Layout({ activePage, onNavigate, children }: {
                 JL
               </div>
               <div className="hidden lg:block">
-                <div className="text-sm font-medium text-black">Jamie Liu</div>
-                <div className="text-sm text-black">ML Engineer</div>
+                <div className="text-sm font-medium text-black">HR Operations</div>
+                <div className="text-sm text-black">People Services</div>
               </div>
             </div>
           </div>

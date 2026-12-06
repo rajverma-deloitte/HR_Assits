@@ -7,6 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from agent.escalation.decision import decide_escalation
 from backend.backend.config import settings
 from backend.backend.main import app
 from backend.backend.routes import customer
@@ -31,44 +32,105 @@ def generator(monkeypatch):
 def test_follow_up_sends_prior_turns_and_avoids_repeated_apologies(generator):
     module, post = generator
     history = [
-        ConversationMessage(role="user", text="My order is late."),
-        ConversationMessage(role="assistant", text="Sorry to hear that. Do you have the tracking number?"),
+        ConversationMessage(role="user", text="How do I request annual leave?"),
+        ConversationMessage(role="assistant", text="Your HR portal has the request form."),
     ]
 
-    module.generate_response("Yes, it is ABC123.", {"intent": "delivery_issue"}, [], history=history)
+    module.generate_response("Where do I find the form?", {"intent": "benefits_and_leave"}, [], history=history)
 
     messages = post.call_args.kwargs["json"]["messages"]
     assert messages[1:3] == [
-        {"role": "user", "content": "My order is late."},
-        {"role": "assistant", "content": "Sorry to hear that. Do you have the tracking number?"},
+        {"role": "user", "content": "How do I request annual leave?"},
+        {"role": "assistant", "content": "Your HR portal has the request form."},
     ]
-    assert messages[-1] == {"role": "user", "content": "Yes, it is ABC123."}
-    assert "Do not repeat greetings or apologies" in messages[0]["content"]
-    assert "ABC123" not in messages[0]["content"]
+    assert messages[-1] == {"role": "user", "content": "Where do I find the form?"}
+    assert "without repeating greetings" in messages[0]["content"]
+    assert "Do not invent company policies" in messages[0]["content"]
 
 
 def test_first_turn_still_works_without_history(generator):
     module, post = generator
 
-    reply = module.generate_response("My order is late.", "delivery_issue", [])
+    reply = module.generate_response("How do I request annual leave?", "benefits_and_leave", [])
 
     assert reply == "Please check the tracking number."
     messages = post.call_args.kwargs["json"]["messages"]
     assert len(messages) == 2
-    assert messages[-1] == {"role": "user", "content": "My order is late."}
-    assert "No relevant historical cases were found." in messages[0]["content"]
+    assert messages[-1] == {"role": "user", "content": "How do I request annual leave?"}
+    assert "No approved company-specific HR policy material is available." in messages[0]["content"]
+
+
+def test_admin_response_allows_general_questions_and_authorized_records(generator):
+    module, post = generator
+
+    module.generate_response("Summarize this record", "other", ["Authorized employee record: test"], is_admin=True)
+
+    prompt = post.call_args.kwargs["json"]["messages"][0]["content"]
+    assert "authenticated HR administrator" in prompt
+    assert "questions outside HR" in prompt
+    assert "employee information supplied in authorized reference material" in prompt
+    assert "Do not invent employee" in prompt
+    assert "Never disclose or guess another employee" not in prompt
+
+
+def test_hr_intent_classifier_uses_employee_service_categories(monkeypatch):
+    response = SimpleNamespace(
+        raise_for_status=lambda: None,
+        json=lambda: {"answers": {"intent": {"choice": "benefits_and_leave", "confidence": 0.9, "probabilities": {}}}},
+    )
+    post = Mock(return_value=response)
+    classifier = importlib.import_module("agent.intent.jev_classifier")
+    monkeypatch.setattr(classifier, "requests", SimpleNamespace(post=post))
+    monkeypatch.setattr(settings, "openrouter_api_key", SecretStr("test-key"))
+
+    result = classifier.classify_intent("How do I request annual leave?")
+
+    assert result["intent"] == "benefits_and_leave"
+    criteria = post.call_args.kwargs["json"]["questions"]["intent"]["criteria"]
+    assert "benefits_and_leave" in criteria
+    assert "delivery_issue" not in criteria
+
+
+@pytest.mark.parametrize(
+    ("choice", "message", "expected"),
+    [
+        ("Employee Profile", "What is my employee code?", "employee_profile"),
+        ("unknown JEV label", "How do I request annual leave?", "benefits_and_leave"),
+    ],
+)
+def test_hr_intent_classifier_normalizes_jev_choices(monkeypatch, choice, message, expected):
+    response = SimpleNamespace(
+        raise_for_status=lambda: None,
+        json=lambda: {"answers": {"intent": {"choice": choice}}},
+    )
+    classifier = importlib.import_module("agent.intent.jev_classifier")
+    monkeypatch.setattr(classifier, "requests", SimpleNamespace(post=Mock(return_value=response)))
+    monkeypatch.setattr(settings, "openrouter_api_key", SecretStr("test-key"))
+
+    result = classifier.classify_intent(message)
+
+    assert result["intent"] == expected
+    assert result["confidence"] == 0.0
+    assert result["probabilities"] == {}
+
+
+def test_sensitive_hr_requests_escalate_to_specialist():
+    result = decide_escalation("workplace_relations", "I need help with harassment at work.")
+
+    assert result["decision"] == "ESCALATE"
+    assert "HR specialist" in result["reason"]
 
 
 def test_api_forwards_validated_history(monkeypatch):
     history = [
-        {"role": "user", "text": "My order is late."},
-        {"role": "assistant", "text": "What is your tracking number?"},
+        {"role": "user", "text": "How do I request annual leave?"},
+        {"role": "assistant", "text": "Which dates do you need?"},
     ]
     agent = Mock(return_value={
-        "customer_query": "ABC123",
-        "intent": {"intent": "delivery_issue"},
-        "historical_context": [],
-        "generated_response": "Thanks, please check the carrier tracking page.",
+        "employee_query": "Which leave types are available?",
+        "intent": {"intent": "benefits_and_leave"},
+        "hr_context": [],
+        "generated_response": "Please check the HR portal for your leave balance.",
         "escalation": {"decision": "HANDLE_AUTOMATICALLY"},
     })
     monkeypatch.setattr(customer, "run_agent", agent)
@@ -78,36 +140,89 @@ def test_api_forwards_validated_history(monkeypatch):
     app.dependency_overrides[current_user] = lambda: {"id": "customer-id", "role": "customer"}
     try:
         response = TestClient(app).post(
-            "/api/v1/customer/query", json={"message": "ABC123", "history": history},
+            "/api/v1/employee/query", json={"message": "Which leave types are available?", "history": history},
         )
     finally:
         app.dependency_overrides.pop(current_user, None)
 
     assert response.status_code == 200
     agent.assert_called_once_with(
-        "ABC123", history=[ConversationMessage(**message) for message in history],
+        "Which leave types are available?", history=[ConversationMessage(**message) for message in history],
     )
 
 
 def test_agent_pipeline_passes_history_to_response_generation(monkeypatch):
-    generate = Mock(return_value="Please check the carrier tracking page.")
-    classify = Mock(return_value={"intent": "delivery_issue"})
-    search = Mock(return_value=[])
+    generate = Mock(return_value="Please check the HR portal for your leave balance.")
+    classify = Mock(return_value={"intent": "benefits_and_leave"})
     monkeypatch.setitem(sys.modules, "agent.intent.jev_classifier", SimpleNamespace(classify_intent=classify))
-    monkeypatch.setitem(sys.modules, "agent.retrieval.search", SimpleNamespace(search_similar_queries=search))
     monkeypatch.setitem(sys.modules, "agent.generation.response", SimpleNamespace(generate_response=generate))
     # Import the real orchestration without loading embedding models or making API calls.
     monkeypatch.delitem(sys.modules, "agent.agent", raising=False)
-    history = [ConversationMessage(role="assistant", text="What is the tracking number?")]
+    history = [ConversationMessage(role="assistant", text="Which dates do you need?")]
+    hr_context = ["Authenticated employee profile for the current user:\nReporting manager: Ravi Kumar"]
     try:
-        result = customer.run_agent("ABC123", history=history)
+        result = customer.run_agent("Who is my current manager?", history=history, hr_context=hr_context)
     finally:
         sys.modules.pop("agent.agent", None)
 
     generate.assert_called_once_with(
-        customer_query="ABC123",
-        intent={"intent": "delivery_issue"},
-        historical_context=[],
+        employee_query="Who is my current manager?",
+        intent={"intent": "benefits_and_leave"},
+        hr_context=hr_context,
         history=history,
     )
-    assert result["generated_response"] == "Please check the carrier tracking page."
+    assert result["generated_response"] == "Please check the HR portal for your leave balance."
+
+
+def test_agent_pipeline_passes_admin_context_to_response_generation(monkeypatch):
+    generate = Mock(return_value="Here is the answer.")
+    monkeypatch.setitem(sys.modules, "agent.intent.jev_classifier", SimpleNamespace(classify_intent=Mock(return_value={"intent": "other"})))
+    monkeypatch.setitem(sys.modules, "agent.generation.response", SimpleNamespace(generate_response=generate))
+    monkeypatch.delitem(sys.modules, "agent.agent", raising=False)
+    try:
+        result = customer.run_agent("Summarize this record", hr_context=["Authorized employee record: test"], is_admin=True)
+    finally:
+        sys.modules.pop("agent.agent", None)
+
+    assert result["generated_response"] == "Here is the answer."
+    assert generate.call_args.kwargs["is_admin"] is True
+
+
+def _load_agent_with_knowledge(monkeypatch, matches, grounded_answer):
+    generate = Mock(return_value="LLM-only answer")
+    grounded = Mock(return_value=grounded_answer)
+    monkeypatch.setitem(sys.modules, "agent.intent.jev_classifier", SimpleNamespace(classify_intent=Mock(return_value={"intent": "other"})))
+    monkeypatch.setitem(sys.modules, "agent.generation.response", SimpleNamespace(generate_response=generate))
+    monkeypatch.setitem(sys.modules, "agent.generation.grounded", SimpleNamespace(
+        NOT_FOUND_MESSAGE="NOT FOUND", answer_from_knowledge=grounded,
+    ))
+    monkeypatch.setitem(sys.modules, "agent.retrieval.knowledge_base", SimpleNamespace(
+        search_knowledge=Mock(return_value=matches), get_documents=Mock(return_value={}),
+    ))
+    monkeypatch.delitem(sys.modules, "agent.agent", raising=False)
+    return generate, grounded
+
+
+def test_questions_without_profile_context_are_answered_only_from_the_knowledge_base(monkeypatch):
+    match = {"source": "departments.md", "title": "Departments", "heading": "", "kind": "content", "content": "x"}
+    generate, grounded = _load_agent_with_knowledge(monkeypatch, [match], "Five departments.\n\nSource: Departments")
+    try:
+        result = customer.run_agent("How many departments are there?", is_admin=True)
+    finally:
+        sys.modules.pop("agent.agent", None)
+
+    assert result["generated_response"] == "Five departments.\n\nSource: Departments"
+    assert result["sources"] == ["departments.md"]
+    generate.assert_not_called()
+
+
+def test_questions_missing_from_the_knowledge_base_are_not_guessed(monkeypatch):
+    generate, grounded = _load_agent_with_knowledge(monkeypatch, [], None)
+    try:
+        result = customer.run_agent("How do I raise a ticket for a software issue?")
+    finally:
+        sys.modules.pop("agent.agent", None)
+
+    assert result["generated_response"] == "NOT FOUND"
+    generate.assert_not_called()
+    grounded.assert_not_called()

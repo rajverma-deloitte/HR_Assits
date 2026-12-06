@@ -14,12 +14,13 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "AI Customer Support Agent"
+    app_name: str = "HR Assist"
     app_version: str = "1.0.0"
     environment: str = "development"
     debug: bool = True
     database_path: Path = Path(__file__).resolve().parent / "data" / "reviews.sqlite3"
-    admin_name: str = "Support Administrator"
+    employee_database_url: SecretStr | None = None
+    admin_name: str = "HR Administrator"
     admin_email: str | None = None
     admin_password: SecretStr | None = None
     openrouter_api_key: SecretStr | None = None

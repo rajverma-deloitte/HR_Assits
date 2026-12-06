@@ -1,0 +1,49 @@
+L1_business_unit,L2_service_line,L3_sub_service_line,L4_functional_area
+Technology,Engineering,AI & Data,AI Engineering
+Technology,Engineering,AI & Data,Data Engineering
+Technology,Engineering,AI & Data,Data Analytics
+Technology,Engineering,AI & Data,ML Engineering
+Technology,Engineering,Cloud & Infrastructure,Cloud Engineering
+Technology,Engineering,Cloud & Infrastructure,DevOps
+Technology,Engineering,Cloud & Infrastructure,Platform Engineering
+Technology,Engineering,Cloud & Infrastructure,Cybersecurity
+Technology,Engineering,Product Engineering,Frontend Engineering
+Technology,Engineering,Product Engineering,Backend Engineering
+Technology,Engineering,Product Engineering,Quality Engineering
+Technology,Enterprise Applications,Business Applications,ERP Consulting
+Technology,Enterprise Applications,Business Applications,CRM Engineering
+Technology,Enterprise Applications,Business Applications,Enterprise Integration
+Technology,Enterprise Applications,Digital Workplace,IT Service Management
+Technology,Enterprise Applications,Digital Workplace,Workplace Technology
+Consulting,Business Consulting,Strategy,Business Strategy
+Consulting,Business Consulting,Strategy,Operating Model
+Consulting,Business Consulting,Strategy,Process Transformation
+Consulting,Business Consulting,Technology Advisory,Technology Transformation
+Consulting,Business Consulting,Technology Advisory,Cloud Advisory
+Consulting,Business Consulting,Technology Advisory,Data Advisory
+Consulting,Risk Consulting,Cyber Risk,IT Risk
+Consulting,Risk Consulting,Cyber Risk,Security Assurance
+Consulting,Risk Consulting,Regulatory,Compliance Advisory
+Consulting,Risk Consulting,Regulatory,Internal Controls
+Operations,Business Operations,Shared Services,Finance Operations
+Operations,Business Operations,Shared Services,HR Operations
+Operations,Business Operations,Shared Services,Procurement Operations
+Operations,Business Operations,Customer Operations,Customer Support
+Operations,Business Operations,Customer Operations,Service Desk
+Operations,Business Operations,Customer Operations,Customer Success
+Operations,Delivery Operations,Program Delivery,Project Management
+Operations,Delivery Operations,Program Delivery,Program Management
+Operations,Delivery Operations,Program Delivery,Resource Management
+Operations,Delivery Operations,Quality,Delivery Excellence
+Operations,Delivery Operations,Quality,Process Quality
+Corporate Functions,People & Culture,Human Resources,Talent Acquisition
+Corporate Functions,People & Culture,Human Resources,Learning & Development
+Corporate Functions,People & Culture,Human Resources,HR Business Partner
+Corporate Functions,People & Culture,Human Resources,People Analytics
+Corporate Functions,People & Culture,Workforce Management,Resource Planning
+Corporate Functions,People & Culture,Workforce Management,Workforce Analytics
+Corporate Functions,Finance & Legal,Finance,Financial Planning
+Corporate Functions,Finance & Legal,Finance,Accounts Payable
+Corporate Functions,Finance & Legal,Finance,Accounts Receivable
+Corporate Functions,Finance & Legal,Legal & Compliance,Legal Operations
+Corporate Functions,Finance & Legal,Legal & Compliance,Corporate Compliance

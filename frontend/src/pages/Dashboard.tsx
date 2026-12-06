@@ -6,7 +6,7 @@ type DashboardData = {
   metrics: { total: number; answered: number; failed: number; escalated: number; last_7_days: number };
   recent: Array<{
     id: string;
-    customer_name: string;
+    employee_name: string;
     email: string;
     query: string;
     intent: string | null;
@@ -48,14 +48,14 @@ export default function Dashboard({ onNavigate }: { onNavigate: (page: string) =
   const successRate = metrics.total ? `${Math.round(metrics.answered / metrics.total * 100)}%` : "—";
 
   return (
-    <div className="mx-auto max-w-7xl space-y-8 px-6 py-10 lg:px-12 lg:py-14">
-      <header className="editorial-section flex flex-col gap-5 bg-figma-lilac sm:flex-row sm:items-end sm:justify-between">
+    <div className="mx-auto max-w-7xl space-y-7 px-5 py-8 lg:px-10">
+      <header className="flex flex-col gap-5 border-b border-[#e2e7e0] pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="editorial-eyebrow mb-3">Operations overview</div>
-          <h1 className="editorial-page-title text-black">Dashboard</h1>
-          <p className="mt-3 text-lg font-light text-black">Live activity from customer support requests</p>
+          <div className="text-xs font-semibold uppercase text-[#57713d]">People operations</div>
+          <h1 className="mt-1 text-2xl font-semibold text-black">HR dashboard</h1>
+          <p className="mt-2 text-sm text-[#687069]">Employee questions and HR escalations</p>
         </div>
-        <button onClick={() => void refresh()} disabled={loading} className="rounded-full border border-black px-5 py-2.5 text-sm font-medium text-black hover:bg-black hover:text-white disabled:opacity-50">
+        <button onClick={() => void refresh()} disabled={loading} className="rounded-md border border-[#d6ddd2] bg-white px-4 py-2 text-sm font-medium text-black hover:bg-[#f1f5ee] disabled:opacity-50">
           {loading ? "Refreshing..." : "Refresh"}
         </button>
       </header>
@@ -64,14 +64,14 @@ export default function Dashboard({ onNavigate }: { onNavigate: (page: string) =
         <span>{error}</span><button onClick={() => void refresh()} className="font-semibold underline">Try again</button>
       </div>}
 
-      <section aria-label="Customer support metrics" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <section aria-label="HR request metrics" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
-          { label: "Total requests", value: loading ? "…" : metrics.total.toLocaleString(), detail: `${metrics.last_7_days} in the last 7 days`, background: "bg-figma-lilac" },
-          { label: "Answered", value: loading ? "…" : successRate, detail: `${metrics.answered} completed`, background: "bg-figma-mint" },
-          { label: "Escalated", value: loading ? "…" : metrics.escalated.toLocaleString(), detail: "Human assistance flagged", background: "bg-figma-cream" },
-          { label: "Failed", value: loading ? "…" : metrics.failed.toLocaleString(), detail: "Requests needing retry", background: "bg-figma-pink" },
+          { label: "HR requests", value: loading ? "…" : metrics.total.toLocaleString(), detail: `${metrics.last_7_days} in the last 7 days`, background: "bg-white" },
+          { label: "Answered", value: loading ? "…" : successRate, detail: `${metrics.answered} completed`, background: "bg-white" },
+          { label: "HR review", value: loading ? "…" : metrics.escalated.toLocaleString(), detail: "Confidential specialist follow-up", background: "bg-white" },
+          { label: "Failed", value: loading ? "…" : metrics.failed.toLocaleString(), detail: "Requests needing retry", background: "bg-white" },
         ].map((metric) => (
-          <Card key={metric.label} className={`border-0 p-5 ${metric.background}`}>
+          <Card key={metric.label} className={`rounded-md border border-[#e2e7e0] p-5 ${metric.background}`}>
             <p className="text-sm text-black">{metric.label}</p>
             <p className="mt-3 text-3xl font-light text-black">{metric.value}</p>
             <p className="mt-1 text-xs text-black/60">{metric.detail}</p>
@@ -80,19 +80,19 @@ export default function Dashboard({ onNavigate }: { onNavigate: (page: string) =
       </section>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
-        <Card className="overflow-hidden">
+        <section className="overflow-hidden border-t border-[#e2e7e0]">
           <div className="flex items-center justify-between border-b border-figma-hairline-soft px-5 py-4">
             <div>
-              <h2 className="text-sm font-semibold text-black">Recent customer requests</h2>
-              <p className="mt-1 text-xs text-black/55">Latest requests saved to the support database</p>
+              <h2 className="text-sm font-semibold text-black">Recent employee requests</h2>
+              <p className="mt-1 text-xs text-black/55">Latest requests saved to the HR activity database</p>
             </div>
-            <button onClick={() => onNavigate("conversations")} className="text-sm text-black hover:underline">View conversations</button>
+            <button onClick={() => onNavigate("employees")} className="text-sm text-black hover:underline">Agent chat</button>
           </div>
           {loading && <p className="px-5 py-8 text-sm text-black/60">Loading requests...</p>}
           {!loading && !error && data.recent.length === 0 && (
             <div className="px-5 py-10 text-center">
-              <p className="font-medium text-black">No customer requests yet</p>
-              <p className="mt-1 text-sm text-black/60">New authenticated chat requests will appear here.</p>
+              <p className="font-medium text-black">No HR requests yet</p>
+              <p className="mt-1 text-sm text-black/60">New employee conversations will appear here.</p>
             </div>
           )}
           {!loading && data.recent.length > 0 && (
@@ -102,22 +102,25 @@ export default function Dashboard({ onNavigate }: { onNavigate: (page: string) =
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-mono text-xs text-black/55">{item.id.slice(0, 8).toUpperCase()}</span>
-                      <span className="text-xs text-black/55">{item.customer_name} · {item.email}</span>
+                      <span className="text-xs text-black/55">{item.employee_name} · {item.email}</span>
                     </div>
                     <p className="mt-2 truncate text-sm text-black" title={item.query}>{item.query}</p>
                     <p className="mt-1 text-xs text-black/55">{item.intent || "Unclassified"} · {new Date(item.created_at).toLocaleString()}</p>
-                    {item.escalation_reason && <p className="mt-1 text-xs text-amber-800">Escalated: {item.escalation_reason}</p>}
+                    {item.escalation_reason && <p className="mt-1 text-xs text-amber-800">
+                      Escalated: {item.escalation_reason}{" "}
+                      <button onClick={() => onNavigate("cases")} className="font-semibold underline">Open in escalated cases</button>
+                    </p>}
                   </div>
                   <Badge variant={item.status === "answered" ? "success" : item.status === "failed" ? "danger" : "info"}>{item.status}</Badge>
                 </article>
               ))}
             </div>
           )}
-        </Card>
+        </section>
 
-        <Card className="p-5">
-          <h2 className="text-sm font-semibold text-black">Top request intents</h2>
-          <p className="mt-1 text-xs text-black/55">Based on saved customer requests</p>
+        <section className="border-t border-[#e2e7e0] p-5">
+          <h2 className="text-sm font-semibold text-black">Top HR topics</h2>
+          <p className="mt-1 text-xs text-black/55">Based on saved employee requests</p>
           {data.intents.length === 0 ? (
             <p className="py-8 text-sm text-black/55">{loading ? "Loading..." : "Intent data will appear after the first request."}</p>
           ) : (
@@ -135,7 +138,7 @@ export default function Dashboard({ onNavigate }: { onNavigate: (page: string) =
               })}
             </ul>
           )}
-        </Card>
+        </section>
       </div>
     </div>
   );

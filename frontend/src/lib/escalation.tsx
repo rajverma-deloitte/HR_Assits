@@ -58,28 +58,28 @@ const seedCases: EscalationCase[] = [
     id: 'TKT-8821',
     customerName: 'Maya Chen',
     customerInitials: 'MC',
-    subject: 'Order not delivered after three weeks',
-    preview: 'This is the third time I have asked.',
+    subject: 'Payroll deduction question',
+    preview: 'I need help understanding a recent deduction.',
     priority: 'urgent',
     status: 'pending_human',
-    escalationReason: 'Low delivery confidence, high-value order, and repeat contact detected.',
-    escalationCategory: 'multiple_failures',
+    escalationReason: 'A personal payroll matter needs confidential HR review.',
+    escalationCategory: 'hr_sensitive',
     escalationSeverity: 'high',
     assignedAgent: null,
     messages: [
-      { id: 'seed-m1', sender: 'customer', text: 'My MacBook still has not arrived. The tracking has not changed in almost two weeks.', time: '10:18 AM' },
-      { id: 'seed-m2', sender: 'ai', text: "I'm sorry about the delay, Maya. I found order #APP-48291 and can see the carrier scan has been stalled at the regional hub.", time: '10:18 AM' },
-      { id: 'seed-m3', sender: 'customer', text: 'This is the third time I have asked. I need it for work and nobody can tell me when it will arrive.', time: '10:20 AM' },
-      { id: 'seed-m4', sender: 'system', text: 'Escalated to a human specialist · high-value order and repeat contact', time: '10:20 AM' },
+      { id: 'seed-m1', sender: 'customer', text: 'I do not understand a deduction on my latest payslip.', time: '10:18 AM' },
+      { id: 'seed-m2', sender: 'ai', text: 'Payroll details are confidential. I can connect you with an HR specialist to review the payslip with you.', time: '10:18 AM' },
+      { id: 'seed-m3', sender: 'customer', text: 'Please have someone explain what changed.', time: '10:20 AM' },
+      { id: 'seed-m4', sender: 'system', text: 'Escalated to HR · confidential payroll review', time: '10:20 AM' },
     ],
     aiConfidence: 64,
     sentiment: 'Frustrated',
-    intent: 'Delivery Delay',
-    order: '#APP-48291',
-    value: '$1,249',
-    channel: 'AI Chat',
-    aiSummary: 'Customer ordered a MacBook Air on August 10. Carrier tracking has been stalled at the regional hub for 12 days. The AI confirmed the address and attempted carrier lookup, but could not guarantee a delivery date.',
-    sources: ['Late delivery policy · v4.2', 'Carrier exception playbook', 'Order #APP-48291'],
+    intent: 'Payroll and compensation',
+    order: 'Employee profile',
+    value: 'Confidential',
+    channel: 'HR portal',
+    aiSummary: 'The employee asked for an explanation of a payslip deduction. No payroll data has been accessed or verified.',
+    sources: ['Payroll support process', 'HR confidentiality guidance'],
     waitSince: Date.now() - 4 * 60 * 1000,
     turnCount: 3,
   },
@@ -87,27 +87,27 @@ const seedCases: EscalationCase[] = [
     id: 'TKT-8818',
     customerName: 'Noah Williams',
     customerInitials: 'NW',
-    subject: 'Duplicate card charge',
-    preview: 'I was charged twice for the same purchase.',
+    subject: 'Leave balance question',
+    preview: 'My leave balance looks different than expected.',
     priority: 'high',
     status: 'pending_human',
-    escalationReason: 'Payment dispute requires human confirmation before discussing settlement timing.',
-    escalationCategory: 'sensitive_topic',
+    escalationReason: 'An HR specialist should verify the employee leave record.',
+    escalationCategory: 'employee_record',
     escalationSeverity: 'high',
     assignedAgent: null,
     messages: [
-      { id: 'seed-n1', sender: 'customer', text: 'I was charged twice for my AirPods. Can you remove the second charge?', time: '10:11 AM' },
-      { id: 'seed-n2', sender: 'ai', text: "I found two authorizations associated with your purchase. I'm transferring this to a payment specialist to verify them.", time: '10:12 AM' },
-      { id: 'seed-n3', sender: 'system', text: 'Escalated to a human specialist · payment dispute', time: '10:12 AM' },
+      { id: 'seed-n1', sender: 'customer', text: 'My leave balance does not match the days I have taken.', time: '10:11 AM' },
+      { id: 'seed-n2', sender: 'ai', text: 'I cannot verify your HR record here. I am sending this to an HR specialist to review.', time: '10:12 AM' },
+      { id: 'seed-n3', sender: 'system', text: 'Escalated to HR · employee record review', time: '10:12 AM' },
     ],
     aiConfidence: 71,
     sentiment: 'Concerned',
-    intent: 'Payment Failure',
-    order: '#APP-48172',
-    value: '$219',
-    channel: 'Web form',
-    aiSummary: 'Two pending authorizations appear for the same order. One is expected to expire automatically, but the customer wants confirmation before the statement closes.',
-    sources: ['Duplicate authorization guide', 'Payment policy · v3.8', 'Order #APP-48172'],
+    intent: 'Benefits and leave',
+    order: 'Employee profile',
+    value: 'Confidential',
+    channel: 'Employee portal',
+    aiSummary: 'The employee reports a leave-balance discrepancy. The account record must be verified by HR.',
+    sources: ['Leave request process', 'Employee record verification'],
     waitSince: Date.now() - 12 * 60 * 1000,
     turnCount: 2,
   },
@@ -115,26 +115,26 @@ const seedCases: EscalationCase[] = [
     id: 'TKT-8814',
     customerName: 'Elena Garcia',
     customerInitials: 'EG',
-    subject: 'Cannot access account after reset',
-    preview: 'The verification code never arrives.',
+    subject: 'Workplace accommodation request',
+    preview: 'I would like to discuss a confidential workplace concern.',
     priority: 'medium',
     status: 'pending_human',
-    escalationReason: 'Identity verification required before changing account recovery settings.',
-    escalationCategory: 'sensitive_topic',
+    escalationReason: 'A confidential workplace matter requires direct HR support.',
+    escalationCategory: 'workplace_relations',
     escalationSeverity: 'critical',
     assignedAgent: null,
     messages: [
-      { id: 'seed-e1', sender: 'customer', text: 'I reset my password, but the verification code is not reaching my phone.', time: '10:04 AM' },
-      { id: 'seed-e2', sender: 'system', text: 'Escalated to a human specialist · identity verification required', time: '10:05 AM' },
+      { id: 'seed-e1', sender: 'customer', text: 'I would like to discuss a confidential workplace accommodation.', time: '10:04 AM' },
+      { id: 'seed-e2', sender: 'system', text: 'Escalated to HR · confidential discussion requested', time: '10:05 AM' },
     ],
     aiConfidence: 59,
     sentiment: 'Neutral',
-    intent: 'Account Access',
-    order: 'No order',
+    intent: 'Workplace relations',
+    order: 'Employee profile',
     value: '—',
-    channel: 'Email',
-    aiSummary: 'Customer completed password reset but does not receive the two-factor verification code. Recovery email is confirmed and no suspicious login activity is visible.',
-    sources: ['Account recovery guide', 'Identity verification checklist'],
+    channel: 'Employee portal',
+    aiSummary: 'The employee requested a confidential discussion about a workplace accommodation. No medical details are stored in this case.',
+    sources: ['Accommodation request process', 'HR confidentiality guidance'],
     waitSince: Date.now() - 18 * 60 * 1000,
     turnCount: 1,
   },
@@ -144,7 +144,7 @@ const liveCase: EscalationCase = {
   id: LIVE_CASE_ID,
   customerName: 'John Doe',
   customerInitials: 'JD',
-  subject: 'Customer support session',
+  subject: 'Employee HR request',
   preview: 'Active live session',
   priority: 'medium',
   status: 'ai_handling',
@@ -156,14 +156,14 @@ const liveCase: EscalationCase = {
     {
       id: 'seed-live-0',
       sender: 'ai',
-      text: "Hi John! I'm SupportMind, your AI support assistant. I can help you with orders, returns, account issues, payments, and more.\n\nWhat can I help you with today?",
+      text: "Hi John! I'm HR Assist, your employee HR assistant. I can help with employee records, leave, benefits, and workplace questions.\n\nWhat can I help you with today?",
       time: nowStr(),
     },
   ],
   aiConfidence: 90,
   sentiment: 'Neutral',
   intent: 'General',
-  order: 'No order',
+  order: 'Employee profile',
   value: '—',
   channel: 'AI Chat',
   aiSummary: '',
@@ -173,7 +173,7 @@ const liveCase: EscalationCase = {
 }
 
 function createLiveCase(customer: { name: string; email: string }): EscalationCase {
-  const name = customer.name.trim() || 'Customer'
+  const name = customer.name.trim() || 'Employee'
   return {
     ...liveCase,
     customerName: name,
@@ -181,7 +181,7 @@ function createLiveCase(customer: { name: string; email: string }): EscalationCa
     customerInitials: name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(),
     messages: [{
       id: uid(), sender: 'ai', time: nowStr(),
-      text: `Hi ${name.split(/\s+/)[0]}! I'm SupportMind, your AI support assistant. I can help you with orders, returns, account issues, payments, and more.\n\nWhat can I help you with today?`,
+      text: `Hi ${name.split(/\s+/)[0]}! I'm HR Assist, your employee HR assistant. I can help with employee records, leave, benefits, and workplace questions.\n\nWhat can I help you with today?`,
     }],
   }
 }
@@ -279,7 +279,7 @@ function reducer(state: { cases: EscalationCase[] }, action: Action): { cases: E
             aiConfidence: action.confidence,
             sentiment: action.sentiment,
             intent: action.intent,
-            subject: action.subject !== 'Customer support session' ? action.subject : c.subject,
+            subject: action.subject !== 'Employee HR request' ? action.subject : c.subject,
           }
         ),
       }
@@ -322,52 +322,53 @@ export function useEscalation() {
   return ctx
 }
 
-// Returns escalation trigger info if rules fire, null otherwise
+// Returns escalation trigger info for sensitive employee HR requests.
 export function checkEscalationRules(
   text: string,
   turnCount: number,
   confidence: number,
 ): { reason: string; trigger: 'manual' | 'auto' } | null {
   const humanRequest =
-    /speak to (a )?(human|person|agent|representative)|talk to (a )?(human|person|agent)|connect me (to|with)? ?(a )?(human|person|agent|support)|i want (a |to talk to a )?(human|person|agent|real person)|real person|want human|need a human/i
+    /speak to (a )?(human|person|agent|representative|hr)|talk to (a )?(human|person|agent|hr)|connect me (to|with)? ?(a )?(human|person|agent|hr)|i want (a |to talk to a )?(human|person|agent|real person)|real person|want human|need a human|contact hr/i
   if (humanRequest.test(text)) {
-    return { reason: 'Customer requested human support', trigger: 'manual' }
+    return { reason: 'Employee requested HR assistance', trigger: 'manual' }
   }
 
   const frustration =
-    /this is ridiculous|unacceptable|so angry|very angry|so frustrated|very frustrated|terrible service|worst (service|support|experience)|completely useless|still not (resolved|fixed|working|here)|nobody (can|is) help/i
+    /this is ridiculous|unacceptable|so angry|very angry|so frustrated|very frustrated|feeling ignored|still not (resolved|addressed)|nobody (can|is) help/i
   if (frustration.test(text) && turnCount >= 2) {
-    return { reason: 'High frustration detected after multiple turns', trigger: 'auto' }
+    return { reason: 'Employee concern remains unresolved after multiple turns', trigger: 'auto' }
   }
 
   const sensitive =
-    /cancel (my )?account|close (my )?account|legal action|lawyer|sue (you|the company)|fraud|unauthorized (charge|transaction)|data breach/i
+    /harassment|discrimination|retaliation|workplace violence|safety incident|medical condition|disability accommodation|payroll error|salary is wrong|legal claim/i
   if (sensitive.test(text)) {
-    return { reason: 'Sensitive topic requiring human judgment', trigger: 'auto' }
+    return { reason: 'Sensitive HR topic requiring confidential specialist review', trigger: 'auto' }
   }
 
   if (turnCount >= 4 && confidence < 70) {
-    return { reason: 'Issue unresolved after multiple AI attempts', trigger: 'auto' }
+    return { reason: 'HR request unresolved after multiple assistant attempts', trigger: 'auto' }
   }
 
   return null
 }
 
-// Derive signal updates from a customer message
+// Derive signal updates from an employee HR request
 export function deriveSignals(text: string, currentConfidence: number): { confidence: number; sentiment: string; intent: string; subject: string } {
   const lower = text.toLowerCase()
 
-  let intent = 'General'
-  let subject = 'Customer support session'
-  if (/order|deliver|shipping|track|package|arrived|late/.test(lower)) { intent = 'Delivery'; subject = 'Order or delivery inquiry' }
-  else if (/return|refund|exchange/.test(lower)) { intent = 'Returns'; subject = 'Return or refund request' }
-  else if (/payment|charge|bill|invoice|card|charged twice/.test(lower)) { intent = 'Payments'; subject = 'Payment or billing issue' }
-  else if (/account|password|login|sign in|access|locked/.test(lower)) { intent = 'Account'; subject = 'Account access issue' }
-  else if (/subscription|cancel subscription|plan/.test(lower)) { intent = 'Subscriptions'; subject = 'Subscription inquiry' }
-  else if (/device|product|setup|repair|warranty/.test(lower)) { intent = 'Products'; subject = 'Product or device issue' }
+  let intent = 'HR Operations'
+  let subject = 'Employee HR request'
+  if (/employee code|employee id|my profile|my details/.test(lower)) { intent = 'Employee Profile'; subject = 'Employee profile request' }
+  else if (/leave|holiday|benefit|wellbeing/.test(lower)) { intent = 'Benefits and Leave'; subject = 'Benefits or leave question' }
+  else if (/payroll|payslip|salary|compensation|deduction/.test(lower)) { intent = 'Payroll and Compensation'; subject = 'Payroll or compensation question' }
+  else if (/harassment|discrimination|retaliation|accommodation|workplace concern/.test(lower)) { intent = 'Workplace Relations'; subject = 'Confidential workplace request' }
+  else if (/policy|procedure|form|guideline/.test(lower)) { intent = 'Workplace Policy'; subject = 'HR policy question' }
+  else if (/career|training|learning|performance|development/.test(lower)) { intent = 'Career and Development'; subject = 'Career or development question' }
+  else if (/recruit|onboard|job application/.test(lower)) { intent = 'Recruitment'; subject = 'Recruitment or onboarding question' }
 
   const frustrationWords = /ridiculous|angry|frustrated|terrible|worst|useless|again|still|nobody|third time/i
-  const confidentWords = /order number|#[a-z]{2,}-\d{3,}|my email|i have the|here it is/i
+  const confidentWords = /employee code|employee id|my profile|my email|i have the|here it is/i
 
   let confidence = currentConfidence
   if (frustrationWords.test(text)) confidence = Math.max(40, confidence - 12)

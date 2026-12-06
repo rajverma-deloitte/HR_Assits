@@ -1,0 +1,11 @@
+designation,grade,job_level_order
+Intern,L0,0
+Analyst,L1,1
+Senior Analyst,L2,2
+Consultant,L3,3
+Senior Consultant,L4,4
+Manager,L5,5
+Senior Manager,L6,6
+Director,L7,7
+Senior Director,L8,8
+Managing Director,L9,9

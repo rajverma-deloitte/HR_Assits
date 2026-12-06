@@ -5,7 +5,7 @@ from backend.backend.schemas.agent import AgentRequest
 from backend.backend.security import current_user
 
 
-router = APIRouter(tags=["Customer"])
+router = APIRouter(tags=["Employee HR"])
 
 
 @router.post("/")
