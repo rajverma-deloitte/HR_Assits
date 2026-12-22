@@ -487,6 +487,25 @@ def _employee_code_in_query(query: str) -> str | None:
     return match.group(1).upper() if match else None
 
 
+_FOLLOW_UP_REFERENCE = re.compile(
+    r"\b(?:his|her|hers|him|he|she|their|theirs|they|(?:this|that|the same)\s+(?:employee|person))\b",
+    re.IGNORECASE,
+)
+
+
+def resolve_follow_up_employee_query(message: str, history) -> str:
+    """Attach the employee code from earlier in the chat to follow-ups like "his reporting manager"."""
+    if _employee_code_in_query(message) or not _FOLLOW_UP_REFERENCE.search(message):
+        return message
+    for previous in reversed(history or []):
+        if previous.role != "user":
+            continue
+        code = _employee_code_in_query(previous.text)
+        if code and code.startswith("ASQ"):
+            return f"{code} {message}"
+    return message
+
+
 @lru_cache(maxsize=1)
 def _employee_codes_by_email() -> dict[str, str]:
     employee_master = RAW_DATA_DIR / "employee_master_20000.csv"
@@ -675,7 +694,7 @@ def answer_employee_profile_query(query: str, profile: dict) -> str:
 
     fields = [
         (r"(?<!manager )\b(?:(?:employee|staff)\s+number|(?:employee\s+)?(?:code|id|identifier))\b", "Employee code", "employee_code"),
-        (r"\b(?:name|who is (?:employee|this employee))\b", "Name", "employee_name"),
+        (r"(?<!project )(?<!manager )\b(?:name|who is (?:employee|this employee))\b", "Name", "employee_name"),
         (r"\b(?:designation|job title|job role|position)\b", "Designation", "designation"),
         (r"\b(?:grade|job level)\b", "Grade", "grade"),
         (r"\b(?:date of joining|joining date|joined|start date|when did .* join)\b", "Date of joining", "date_of_joining"),
@@ -716,9 +735,70 @@ def answer_employee_profile_query(query: str, profile: dict) -> str:
         matches.append(match)
     return "\n".join(
         f"{label}: {profile[key]}" if profile.get(key) not in (None, "")
+        else f"{label}: No project allocated." if key == "project_details"
         else f"{label}: Not available in the employee profile."
         for label, key in matches
     )
+
+
+@lru_cache(maxsize=1)
+def _employee_names() -> tuple[str, ...]:
+    with _connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT DISTINCT profile->>'employee_name' FROM employee_profiles")
+            return tuple(sorted((row[0] for row in cursor.fetchall() if row[0]), key=len, reverse=True))
+
+
+def _name_in_query(query: str) -> tuple[str, bool] | None:
+    """Return (name, is_full_name) for an employee named in the query, e.g. "Ishaan Gupta" or "of Ishaan"."""
+    names = _employee_names()
+    for name in names:
+        if re.search(rf"\b{re.escape(name)}\b", query, re.IGNORECASE):
+            return name, True
+    first_names = {name.split()[0].casefold(): name.split()[0] for name in names}
+    for mention in re.finditer(r"\b(?:of|for|about|on)\s+(?:the\s+)?([A-Za-z]+)\b", query, re.IGNORECASE):
+        if mention.group(1).casefold() in first_names:
+            return first_names[mention.group(1).casefold()], False
+    return None
+
+
+def answer_employee_name_query(query: str, max_listed: int = 10) -> str | None:
+    """Answer a profile question about a named employee, or list the candidates when the name is shared."""
+    found = _name_in_query(query)
+    if found is None:
+        return None
+    name, is_full_name = found
+    pattern = name if is_full_name else f"{name} %"
+    with _connect() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                "SELECT profile FROM employee_profiles WHERE lower(profile->>'employee_name') LIKE lower(%s) "
+                "ORDER BY employee_code",
+                (pattern,),
+            )
+            rows = cursor.fetchall()
+    profiles = [json.loads(row[0]) if isinstance(row[0], str) else row[0] for row in rows]
+    if len(profiles) == 1:
+        return answer_employee_profile_query(query, profiles[0])
+    if not profiles:
+        return None
+    if not is_full_name:
+        return (
+            f"{len(profiles)} employees have the first name {name}. "
+            "Please give the full name or the employee code."
+        )
+    lines = [
+        f"{len(profiles)} employees are named {name}, so I can't tell which one you mean. "
+        "Please repeat your question with the employee code:"
+    ]
+    for index, profile in enumerate(profiles[:max_listed], 1):
+        details = ", ".join(
+            str(profile[key]) for key in ("designation", "department", "location") if profile.get(key)
+        )
+        lines.append(f"{index}. {profile['employee_code']} - {profile['employee_name']}" + (f" ({details})" if details else ""))
+    if len(profiles) > max_listed:
+        lines.append(f"...and {len(profiles) - max_listed} more.")
+    return "\n".join(lines)
 
 
 def search_similar_employees(

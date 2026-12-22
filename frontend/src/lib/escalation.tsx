@@ -156,7 +156,7 @@ const liveCase: EscalationCase = {
     {
       id: 'seed-live-0',
       sender: 'ai',
-      text: "Hi John! I'm HR Assist, your employee HR assistant. I can help with employee records, leave, benefits, and workplace questions.\n\nWhat can I help you with today?",
+      text: "Hi John! I'm AssistIQ, your employee HR assistant. I can help with employee records, leave, benefits, and workplace questions.\n\nWhat can I help you with today?",
       time: nowStr(),
     },
   ],
@@ -181,7 +181,7 @@ function createLiveCase(customer: { name: string; email: string }): EscalationCa
     customerInitials: name.split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase(),
     messages: [{
       id: uid(), sender: 'ai', time: nowStr(),
-      text: `Hi ${name.split(/\s+/)[0]}! I'm HR Assist, your employee HR assistant. I can help with employee records, leave, benefits, and workplace questions.\n\nWhat can I help you with today?`,
+      text: `Hi ${name.split(/\s+/)[0]}! I'm AssistIQ, your employee HR assistant. I can help with employee records, leave, benefits, and workplace questions.\n\nWhat can I help you with today?`,
     }],
   }
 }

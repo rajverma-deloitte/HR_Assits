@@ -6,6 +6,7 @@ import re
 import requests
 
 from backend.backend.config import settings
+from agent.escalation.decision import CONTACT_HR_MESSAGE
 from backend.backend.schemas.agent import ConversationMessage
 
 
@@ -13,10 +14,7 @@ logger = logging.getLogger(__name__)
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 NOT_FOUND_TOKEN = "NOT_IN_KNOWLEDGE_BASE"
 MAX_DOCUMENT_CHARS = 8000
-NOT_FOUND_MESSAGE = (
-    "I couldn't find this in the company knowledge base, so I won't guess. "
-    "Please contact HR or IT support, or try asking in a different way."
-)
+NOT_FOUND_MESSAGE = CONTACT_HR_MESSAGE
 
 SYSTEM_PROMPT = f"""You answer employee questions using ONLY the company knowledge base excerpts provided below.
 

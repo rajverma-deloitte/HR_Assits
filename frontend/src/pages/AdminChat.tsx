@@ -1,6 +1,7 @@
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { ArrowUp, MessageSquareText, Plus } from "lucide-react";
 import { apiFetch, responseError } from "../lib/api";
+import { LinkifiedText } from "../components/LinkifiedText";
 
 type Message = { role: "user" | "assistant"; text: string };
 
@@ -9,7 +10,14 @@ export default function AdminChat() {
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const input = useRef<HTMLTextAreaElement>(null);
 
+  useEffect(() => {
+    const element = input.current;
+    if (!element) return;
+    element.style.height = "auto";
+    element.style.height = `${Math.min(element.scrollHeight, 160)}px`;
+  }, [query]);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const text = query.trim();
@@ -45,14 +53,14 @@ export default function AdminChat() {
       <div className="flex flex-1 flex-col py-6" aria-live="polite">
         {messages.length === 0 && <div className="mx-auto my-auto w-full max-w-xl py-16 text-center"><div className="mx-auto flex size-12 items-center justify-center rounded-md bg-[#e7f2d4] text-[#42620f]"><MessageSquareText size={22} /></div><h2 className="mt-5 text-xl font-semibold">How can I help?</h2><p className="mt-2 text-sm text-[#687069]">Ask about an employee or an HR question.</p></div>}
         <div className="space-y-5">
-          {messages.map((message, index) => <div key={index} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}><div className={`max-w-[90%] whitespace-pre-wrap break-words rounded-md px-4 py-3 text-sm leading-6 sm:max-w-[80%] ${message.role === "user" ? "bg-[#1a1e19] text-white" : "border border-[#e2e7e0] bg-white text-[#202520]"}`}>{message.text}</div></div>)}
+          {messages.map((message, index) => <div key={index} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}><div className={`max-w-[90%] whitespace-pre-wrap break-words rounded-md px-4 py-3 text-sm leading-6 sm:max-w-[80%] ${message.role === "user" ? "bg-[#1a1e19] text-white" : "border border-[#e2e7e0] bg-white text-[#202520]"}`}>{message.role === "user" ? message.text : <LinkifiedText text={message.text} />}</div></div>)}
           {busy && <p className="text-sm text-[#687069]">Looking into that...</p>}
           {error && <p role="alert" className="text-sm text-[#9b2424]">{error}</p>}
         </div>
       </div>
-      <form onSubmit={(event) => void submit(event)} className="flex items-end gap-3 border-t border-[#e2e7e0] py-4">
-        <label className="min-w-0 flex-1"><span className="sr-only">Ask the HR agent</span><textarea rows={2} maxLength={4000} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Ask a question..." className="w-full resize-none rounded-md border border-[#d6ddd2] bg-white px-4 py-3 text-sm outline-none focus:border-[#86bc25]" /></label>
-        <button type="submit" disabled={busy || !query.trim()} aria-label="Send message" title="Send message" className="mb-1 flex size-11 shrink-0 items-center justify-center rounded-md bg-[#86bc25] text-black hover:bg-[#74a620] disabled:opacity-40"><ArrowUp size={19} /></button>
+      <form onSubmit={(event) => void submit(event)} className="flex items-center gap-3 border-t border-[#e2e7e0] py-4">
+        <label className="min-w-0 flex-1"><span className="sr-only">Ask the HR agent</span><textarea ref={input} rows={1} maxLength={4000} value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} placeholder="Ask a question..." className="block max-h-40 min-h-11 w-full resize-none rounded-md border border-[#d6ddd2] bg-white px-4 py-[0.65rem] text-sm leading-6 outline-none focus:border-[#86bc25]" /></label>
+        <button type="submit" disabled={busy || !query.trim()} aria-label="Send message" title="Send message" className="flex size-11 shrink-0 items-center justify-center rounded-md bg-[#86bc25] text-black hover:bg-[#74a620] disabled:opacity-40"><ArrowUp size={19} /></button>
       </form>
     </div>
   );

@@ -1,4 +1,4 @@
-# HR Assist Frontend
+# AssistIQ Frontend
 
 React employee portal and HR administration workspace. Employees can ask HR,
 view their own linked employee profile, and review their request history. HR

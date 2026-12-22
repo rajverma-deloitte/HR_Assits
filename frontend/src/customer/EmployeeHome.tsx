@@ -3,7 +3,7 @@ export default function EmployeeHome({ onNavigate }: { onNavigate: (page: string
     <main className="min-h-full bg-white px-5 py-8 text-black lg:px-8">
       <header className="border-b border-figma-hairline pb-7">
         <p className="mb-2 font-mono text-xs uppercase text-black/60">Employee services</p>
-        <h1 className="text-3xl font-semibold">HR Assist</h1>
+        <h1 className="text-3xl font-semibold">AssistIQ</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-black/65">
           Get guidance on employee records, leave, benefits, and workplace questions.
         </p>

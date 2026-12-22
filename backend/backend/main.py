@@ -24,7 +24,7 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(
-    title="HR Assist",
+    title="AssistIQ",
     description="Backend API for employee HR services and profiles",
     version="1.0.0",
     lifespan=lifespan,

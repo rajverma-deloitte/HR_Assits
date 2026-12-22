@@ -1,6 +1,6 @@
 ---
 title: Platform Development and Integration (PDI) - services and sub-services
-source: Organization chart image shared by the HR Assist project owner (transcribed verbatim)
+source: Organization chart image shared by the AssistIQ project owner (transcribed verbatim)
 scope: Deloitte India
 aliases: PDI
 ---

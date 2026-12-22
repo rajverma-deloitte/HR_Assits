@@ -18,10 +18,10 @@ export default function WorkspaceLayout({ user, activePage, onNavigate, onLogout
     <div className="min-h-screen bg-[#f7f8f6] text-[#171a18]">
       <header className="border-b border-[#e4e8e2] bg-white">
         <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center gap-x-8 gap-y-2 px-4 sm:px-7">
-          <button type="button" onClick={() => onNavigate(items[0].id)} className="flex shrink-0 items-center gap-3 py-3 text-left" aria-label="HR Assist home">
+          <button type="button" onClick={() => onNavigate(items[0].id)} className="flex shrink-0 items-center gap-3 py-3 text-left" aria-label="AssistIQ home">
             <span className="text-[22px] font-bold leading-none">Deloitte<span className="text-[#86bc25]">.</span></span>
             <span className="h-6 w-px bg-[#dfe3dd]" />
-            <span className="text-sm font-semibold">HR Assist</span>
+            <span className="text-sm font-semibold">AssistIQ</span>
           </button>
           <nav aria-label={user.role === "admin" ? "Admin navigation" : "Employee navigation"} className="order-3 flex w-full gap-6 sm:order-none sm:w-auto sm:self-stretch">
             {items.map(({ id, label, icon: Icon }) => (

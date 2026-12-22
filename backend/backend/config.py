@@ -14,7 +14,7 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    app_name: str = "HR Assist"
+    app_name: str = "AssistIQ"
     app_version: str = "1.0.0"
     environment: str = "development"
     debug: bool = True

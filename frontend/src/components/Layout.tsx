@@ -33,7 +33,7 @@ export default function Layout({ activePage, onNavigate, children }: {
             </svg>
           </div>
           <div className="min-w-0">
-            <div className="text-[14px] leading-5 whitespace-nowrap font-semibold text-black">HR Assist</div>
+            <div className="text-[14px] leading-5 whitespace-nowrap font-semibold text-black">AssistIQ</div>
             <div className="text-[10px] leading-4 whitespace-nowrap font-mono uppercase tracking-normal text-black">People Operations</div>
           </div>
         </div>
@@ -42,7 +42,7 @@ export default function Layout({ activePage, onNavigate, children }: {
         <div className="mx-3 mt-3 mb-2 px-3 py-2 bg-figma-mint rounded-md">
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-sm font-medium text-black">HR Assistant Ready</span>
+            <span className="text-sm font-medium text-black">AssistIQ Ready</span>
           </div>
           <div className="text-xs text-black mt-0.5 font-mono uppercase tracking-wider">Employee services · v1</div>
         </div>

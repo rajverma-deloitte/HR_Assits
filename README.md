@@ -1,4 +1,4 @@
-# HR Assist - Employee Services Agent
+# AssistIQ - Employee Services Agent
 
 Employee services application with a React/Vite frontend, a FastAPI backend,
 role-based sign-in, SQLite storage for HR requests, and PostgreSQL/pgvector
@@ -246,8 +246,8 @@ for local development, not a production deployment.
 | Problem | Action |
 | --- | --- |
 | Admin login fails after editing the environment | Restart the backend so startup provisions the account. Confirm the password has at least 12 characters. |
-| HTTP 503: HR assistant is not configured | Set a valid `OPENROUTER_API_KEY` and restart the backend. |
-| HTTP 502 from the HR assistant | Check the backend terminal for the failed request ID and exception. Verify dependencies, AI credentials, and connectivity. |
+| HTTP 503: AssistIQ is not configured | Set a valid `OPENROUTER_API_KEY` and restart the backend. |
+| HTTP 502 from AssistIQ | Check the backend terminal for the failed request ID and exception. Verify dependencies, AI credentials, and connectivity. |
 | PowerShell blocks `npm.ps1` | Use `npm.cmd`, as shown above; no execution-policy change is needed. |
 | Port 8000 or 5173 is occupied | Stop your previous application instance or use another port and update the frontend API URL/backend CORS configuration accordingly. |
 

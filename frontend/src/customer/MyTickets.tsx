@@ -210,7 +210,7 @@ export default function MyRequests({ onNavigate }: { onNavigate: (page: string) 
         <div className="rounded-md border border-[#e2e7e0] bg-white px-6 py-14 text-center">
           <div className="mx-auto flex size-12 items-center justify-center rounded-md bg-[#eef6e3] text-[#3b5a12]"><Inbox size={22} aria-hidden="true" /></div>
           <h2 className="mt-4 text-base font-semibold text-[#1a1e19]">No requests yet</h2>
-          <p className="mt-1 text-sm text-[#687069]">Questions you ask the HR assistant will appear here.</p>
+          <p className="mt-1 text-sm text-[#687069]">Questions you ask AssistIQ will appear here.</p>
           <button type="button" onClick={() => onNavigate("chat")} className="mt-5 h-10 rounded-md bg-[#86bc25] px-5 text-sm font-semibold text-black transition-colors hover:bg-[#78a920]">Ask HR</button>
         </div>
       ) : (
@@ -273,7 +273,7 @@ export default function MyRequests({ onNavigate }: { onNavigate: (page: string) 
                   </div>
 
                   <div>
-                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#687069]">HR assistant answer</h3>
+                    <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-[#687069]">AssistIQ answer</h3>
                     <p className="whitespace-pre-wrap rounded-md border border-[#e2e7e0] p-4 text-sm leading-6 text-[#2a302a]">
                       {selected.status === "processing"
                         ? "Your request is still processing."

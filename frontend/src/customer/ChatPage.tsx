@@ -7,6 +7,7 @@ import {
 } from "react";
 import { LIVE_CASE_ID, useEscalation } from "../lib/escalation";
 import { apiFetch, responseError } from "../lib/api";
+import { LinkifiedText } from "../components/LinkifiedText";
 
 type Message = {
   id: string;
@@ -40,12 +41,7 @@ type BackendResponse = {
   [key: string]: unknown;
 };
 
-const quickReplies = [
-  "What is my employee code?",
-  "How do I request time off?",
-  "Where can I find my benefits?",
-  "How do I update my profile?",
-];
+const quickReplies: string[] = [];
 
 export default function ChatPage() {
   const { liveCase, dispatch } = useEscalation();
@@ -306,7 +302,7 @@ const response = await apiFetch("/employee/query", {
           id: `${Date.now()}-error`,
           role: "assistant",
           content:
-            "Sorry, I couldn't connect to the HR assistant right now. Please try again.",
+            "Sorry, I couldn't connect to the AssistIQ right now. Please try again.",
           timestamp: new Date(),
         };
 
@@ -382,7 +378,7 @@ const response = await apiFetch("/employee/query", {
       id: `${Date.now()}-continue`,
       role: "assistant",
       content:
-        "No problem. I'll continue helping you with the HR assistant.",
+        "No problem. I'll continue helping you with AssistIQ.",
       timestamp: new Date(),
     };
 
@@ -449,7 +445,7 @@ const response = await apiFetch("/employee/query", {
                       ? "AI is thinking..."
                       : escalation
                         ? "Human assistance available"
-                        : "HR Assistant Online"}
+                        : "AssistIQ Online"}
 
                 </span>
 
@@ -503,7 +499,7 @@ const response = await apiFetch("/employee/query", {
                   >
 
                     <p className="text-[14px] leading-5 tracking-normal whitespace-pre-wrap break-words">
-                      {message.text}
+                      {isUser ? message.text : <LinkifiedText text={message.text} />}
                     </p>
 
                     <p
@@ -564,7 +560,7 @@ const response = await apiFetch("/employee/query", {
                   <div className="flex-1">
 
                     <h3 className="font-semibold text-orange-900">
-                      HR assistance is available
+                      AssistIQ assistance is available
                     </h3>
 
                     <p className="text-sm text-orange-800 mt-1">

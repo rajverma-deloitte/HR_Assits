@@ -88,6 +88,10 @@ def find_escalation_term(employee_query: str) -> str | None:
                 return " ".join(window)
     return None
 
+
+CONTACT_HR_MESSAGE = "Please contact HR or Admin Team"
+ADMIN_DATA_UNAVAILABLE_MESSAGE = "Data not available. Please contact Admin."
+
 
 def decide_escalation(
         intent: str | dict,

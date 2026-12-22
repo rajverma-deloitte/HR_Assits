@@ -3,7 +3,7 @@ import { Badge, Button, Card, Input, Select, Tabs } from '../components/ui'
 
 export default function Settings() {
   const [tab, setTab] = useState('service')
-  const [brand, setBrand] = useState('HR Assist')
+  const [brand, setBrand] = useState('AssistIQ')
   const [model, setModel] = useState('gpt-4o-mini')
   const [tempVal, setTempVal] = useState('0.3')
   const [maxTokens, setMaxTokens] = useState('512')
@@ -14,7 +14,7 @@ export default function Settings() {
       <div className="editorial-section bg-figma-mint">
         <div className="editorial-eyebrow mb-3">People operations</div>
         <h1 className="editorial-page-title text-black">HR Service Settings</h1>
-        <p className="text-lg font-light text-black mt-3">Manage HR assistant behavior and employee access</p>
+        <p className="text-lg font-light text-black mt-3">Manage AssistIQ behavior and employee access</p>
       </div>
 
       <Tabs
@@ -36,7 +36,7 @@ export default function Settings() {
           <Card className="p-6">
             <div className="text-xl font-bold text-black mb-4">HR Service</div>
             <div className="grid grid-cols-3 gap-3">
-              {['HR Assist'].map(b => (
+              {['AssistIQ'].map(b => (
                 <button key={b} onClick={() => setBrand(b)}
                   className={`p-4 rounded-lg border text-sm font-medium cursor-pointer transition-all ${brand === b ? 'border-black bg-figma-lilac text-black' : 'border-figma-hairline bg-white text-black hover:border-figma-hairline'}`}>
                   {b}
@@ -69,7 +69,7 @@ export default function Settings() {
       {tab === 'model' && (
         <div className="space-y-4">
           <Card className="p-6">
-            <div className="text-xl font-bold text-black mb-4">HR Assistant Model</div>
+            <div className="text-xl font-bold text-black mb-4">AssistIQ Model</div>
             <div className="space-y-4">
               <div>
                 <label className="text-sm font-medium text-black mb-1.5 block">Model</label>
@@ -114,7 +114,7 @@ export default function Settings() {
         <div className="space-y-4">
           {[
             { label: 'HR Intent Classification', placeholder: 'Classify the employee HR request...' },
-            { label: 'HR Response Generation', placeholder: 'You are a confidential HR assistant...' },
+            { label: 'HR Response Generation', placeholder: 'You are a confidential AssistIQ...' },
             { label: 'Sensitive HR Escalation', placeholder: 'Determine whether this request needs confidential HR review...' },
           ].map(p => (
             <Card key={p.label} className="p-5">
@@ -221,7 +221,7 @@ export default function Settings() {
                 {[
                   { time: '2026-11-23 14:32', user: 'HR Administrator', action: 'Review employee request', resource: 'HR-1021', status: 'success' },
                   { time: '2026-11-23 13:18', user: 'HR Reviewer', action: 'Link employee account', resource: 'ASQ00001', status: 'success' },
-                  { time: '2026-11-23 12:44', user: 'People Services', action: 'Update HR guidance', resource: 'HR assistant', status: 'success' },
+                  { time: '2026-11-23 12:44', user: 'People Services', action: 'Update HR guidance', resource: 'AssistIQ', status: 'success' },
                   { time: '2026-11-23 11:32', user: 'HR Administrator', action: 'Review employee profile', resource: 'ASQ00009', status: 'success' },
                   { time: '2026-11-23 10:15', user: 'HR Observer', action: 'View HR dashboard', resource: 'HR metrics', status: 'success' },
                 ].map((log, i) => (

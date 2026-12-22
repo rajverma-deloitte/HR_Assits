@@ -161,7 +161,7 @@ export default function AgentWorkspace() {
   function releaseToAI() {
     if (!selected) return
     dispatch({ type: 'RELEASE_TO_AI', caseId: selected.id })
-    setNotice(`${selected.id} returned to HR Assist.`)
+    setNotice(`${selected.id} returned to AssistIQ.`)
   }
 
   function sendReply() {
@@ -303,7 +303,7 @@ export default function AgentWorkspace() {
                   )}
                   {selected.status === 'human_active' && (
                     <>
-                      <Button variant="outline" size="sm" icon={icons.robot} onClick={releaseToAI}>Return to HR Assist</Button>
+                      <Button variant="outline" size="sm" icon={icons.robot} onClick={releaseToAI}>Return to AssistIQ</Button>
                       <Button variant="outline" size="sm" onClick={() => setReassignOpen(true)}>Reassign</Button>
                       <Button variant="primary" size="sm" icon={icons.check} onClick={() => setResolveOpen(true)}>Resolve</Button>
                     </>
@@ -460,7 +460,7 @@ export default function AgentWorkspace() {
 
                   {selected.aiSummary ? (
                     <div className="rounded-lg bg-figma-lilac border border-figma-hairline p-4">
-                      <div className="flex items-center gap-2 text-sm font-semibold text-black">{icons.sparkle}HR assistant summary</div>
+                      <div className="flex items-center gap-2 text-sm font-semibold text-black">{icons.sparkle}AssistIQ summary</div>
                       <div className="text-sm text-black/80 leading-relaxed mt-2">{selected.aiSummary}</div>
                     </div>
                   ) : (

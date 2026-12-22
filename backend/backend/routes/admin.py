@@ -6,7 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from agent.retrieval.admin_employee_query import answer_planned_employee_search, plan_employee_search
 from agent.retrieval.employee_search import (
     _employee_code_in_query,
+    answer_employee_name_query,
     format_employee_profile,
+    resolve_follow_up_employee_query,
     search_employee_profiles_faiss,
     search_employees_by_experience,
     search_employees_by_primary_skills,
@@ -23,6 +25,8 @@ from backend.backend.security import admin_user
 router = APIRouter(prefix="/admin", tags=["Administration"])
 logger = logging.getLogger(__name__)
 EMPLOYEE_SEARCH_TERMS = r"\b(?:employees?|staff|people|workers|developers?|engineers?|programmers?|colleagues?|candidates?|consultants?|profiles?|personnel|team members?)\b"
+# Wording that signals a criteria search rather than a question about one named employee.
+NAME_LOOKUP_EXCLUSIONS = r"\b(?:find|list|search|how many|count|number of|average|whose|which|with|having|than)\b"
 
 
 @router.get("/dashboard")
@@ -45,6 +49,7 @@ def admin_chat(request: AgentRequest, user: dict = Depends(admin_user)):
             if previous_comparison:
                 threshold = clarification.group(2) or previous_comparison.group(1)
                 message = previous_query[:previous_comparison.start()] + f"experience {clarification.group(1)} than {threshold} years" + previous_query[previous_comparison.end():]
+    message = resolve_follow_up_employee_query(message, request.history)
     employee_code = _employee_code_in_query(message)
     if employee_code and employee_code.startswith("ASQ"):
         result = ask_employee_agent(EmployeeAgentRequest(query=message), user)
@@ -52,6 +57,15 @@ def admin_chat(request: AgentRequest, user: dict = Depends(admin_user)):
     aggregate_request = bool(re.search(r"\b(?:how many|count|number of|average)\b", message, re.IGNORECASE)) and bool(
         re.search(EMPLOYEE_SEARCH_TERMS, message, re.IGNORECASE)
     )
+    if not aggregate_request and not re.search(NAME_LOOKUP_EXCLUSIONS, message, re.IGNORECASE):
+        try:
+            name_answer = answer_employee_name_query(message)
+        except Exception:
+            # Name lookup is best-effort; the other routes below still apply.
+            logger.exception("Admin employee name lookup failed")
+            name_answer = None
+        if name_answer is not None:
+            return {"answer": name_answer}
     try:
         employee_search = None if aggregate_request else search_employees_by_primary_skills(message)
         if employee_search is None and not aggregate_request:
@@ -75,12 +89,12 @@ def admin_chat(request: AgentRequest, user: dict = Depends(admin_user)):
         if re.search(r"\b(?:experience|experiance|experiace|exp)\s+than\s+\d", message, re.IGNORECASE):
             return {"answer": "Please specify whether experience should be more than or less than the number of years."}
         if settings.openrouter_api_key is None or not settings.openrouter_api_key.get_secret_value().strip():
-            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="The HR assistant is not configured.")
+            raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="AssistIQ is not configured.")
         try:
             plan = plan_employee_search(message)
         except Exception:
             logger.exception("Admin employee search planning failed")
-            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="The HR assistant could not interpret the employee search. Please try again.") from None
+            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="AssistIQ could not interpret the employee search. Please try again.") from None
         if plan.mode == "clarify":
             return {"answer": plan.clarification or "Please clarify the employee search criteria."}
         if re.search(r"\baverage\b", message, re.IGNORECASE):
@@ -105,15 +119,15 @@ def admin_chat(request: AgentRequest, user: dict = Depends(admin_user)):
             return {"answer": "No sufficiently similar employee profiles were found."}
         hr_context = ["Approximate semantic matches, not verified filters or a complete employee list:\n" + format_employee_profile(profile) for profile in profiles]
     if settings.openrouter_api_key is None or not settings.openrouter_api_key.get_secret_value().strip():
-        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="The HR assistant is not configured.")
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="AssistIQ is not configured.")
     try:
         if hr_context is None:
             result = run_agent(request.message, history=request.history, is_admin=True)
         else:
             result = run_agent(request.message, history=request.history, hr_context=hr_context, is_admin=True)
     except Exception:
-        logger.exception("Admin HR assistant request failed")
-        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="The HR assistant could not process your request.") from None
+        logger.exception("Admin AssistIQ request failed")
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="AssistIQ could not process your request.") from None
     answer = result.get("generated_response", "")
     if hr_context is not None:
         answer = "Based on approximate, non-exhaustive employee profile matches:\n\n" + answer

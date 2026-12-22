@@ -4,7 +4,7 @@ import re
 from agent.intent.jev_classifier import classify_intent
 from agent.generation.response import generate_response
 from agent.generation.grounded import NOT_FOUND_MESSAGE, answer_from_knowledge
-from agent.escalation.decision import decide_escalation
+from agent.escalation.decision import ADMIN_DATA_UNAVAILABLE_MESSAGE, CONTACT_HR_MESSAGE, decide_escalation
 from agent.retrieval.knowledge_base import get_documents, search_knowledge
 from backend.backend.schemas.agent import ConversationMessage
 
@@ -70,6 +70,11 @@ def run_agent(
         employee_query=employee_query,
         intent=intent_result,
     )
+    if escalation_result["decision"] == "ESCALATE":
+        generated_response = ADMIN_DATA_UNAVAILABLE_MESSAGE if is_admin else CONTACT_HR_MESSAGE
+        sources = []
+    elif is_admin and generated_response == NOT_FOUND_MESSAGE:
+        generated_response = ADMIN_DATA_UNAVAILABLE_MESSAGE
 
     return {
         "employee_query": employee_query,

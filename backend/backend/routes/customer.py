@@ -9,6 +9,7 @@ from agent.retrieval.employee_search import (
     format_employee_profile,
     get_employee_by_id,
     get_employee_for_email,
+    resolve_follow_up_employee_query,
 )
 from backend.backend import auth_store
 from backend.backend import case_store
@@ -36,6 +37,7 @@ def run_agent(
 
 
 router = APIRouter(tags=["Employee HR"])
+_PROJECT_LOOKUP = re.compile(r"\b(?:projects?|allocations?|allocated)\b", re.IGNORECASE)
 
 
 def _requests_own_employee_profile(message: str) -> bool:
@@ -102,7 +104,8 @@ def submit_query(request: AgentRequest, user: dict = Depends(current_user)):
     if user["role"] != "customer":
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Employee access is required.")
 
-    employee_code = _employee_code_in_query(request.message)
+    profile_query = resolve_follow_up_employee_query(request.message, request.history)
+    employee_code = _employee_code_in_query(profile_query)
     if employee_code and not employee_code.startswith("ASQ"):
         employee_code = None
     if employee_code or _requests_own_employee_profile(request.message):
@@ -126,7 +129,7 @@ def submit_query(request: AgentRequest, user: dict = Depends(current_user)):
             )
 
         query_id = auth_store.create_customer_query(user["id"], request.message)
-        response = answer_employee_profile_query(request.message, employee)
+        response = answer_employee_profile_query(profile_query, employee)
         auth_store.complete_customer_query(query_id, response, "Employee Profile", None)
         return {
             "request_id": query_id,
@@ -152,6 +155,19 @@ def submit_query(request: AgentRequest, user: dict = Depends(current_user)):
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail="Your account is not linked to an employee profile.",
             )
+        if len(request.message.split()) <= 8 and _PROJECT_LOOKUP.search(request.message):
+            # Project data is a plain profile lookup; answering it directly avoids the model misreading an empty field.
+            query_id = auth_store.create_customer_query(user["id"], request.message)
+            response = answer_employee_profile_query(request.message, employee)
+            auth_store.complete_customer_query(query_id, response, "Employee Profile", None)
+            return {
+                "request_id": query_id,
+                "employee_query": request.message,
+                "intent": {"intent": "employee_profile"},
+                "hr_context": [],
+                "generated_response": response,
+                "escalation": {"decision": "HANDLE_AUTOMATICALLY"},
+            }
         hr_context = [
             "Authenticated employee profile for the current user:\n"
             + format_employee_profile(employee)
@@ -160,7 +176,7 @@ def submit_query(request: AgentRequest, user: dict = Depends(current_user)):
     if settings.openrouter_api_key is None or not settings.openrouter_api_key.get_secret_value().strip():
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="The HR assistant is not configured. Please contact HR.",
+            detail="AssistIQ is not configured. Please contact HR.",
         )
 
     query_id = auth_store.create_customer_query(user["id"], request.message)
@@ -174,7 +190,7 @@ def submit_query(request: AgentRequest, user: dict = Depends(current_user)):
         auth_store.fail_customer_query(query_id)
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail="The HR assistant could not process your request. Please try again.",
+            detail="AssistIQ could not process your request. Please try again.",
         ) from None
 
     escalation = result.get("escalation") or {}

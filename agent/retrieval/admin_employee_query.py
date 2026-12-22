@@ -24,14 +24,19 @@ class EmployeeFilter(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     field: str
-    op: Literal["eq", "in", "contains", "gt", "gte", "lt", "lte"]
-    value: str | float | list[str]
+    op: Literal["eq", "in", "contains", "gt", "gte", "lt", "lte", "empty"]
+    value: str | float | list[str] = ""
 
     @model_validator(mode="after")
     def validate_filter(self):
         if self.field not in ALLOWED_FIELDS:
             raise ValueError("Unsupported employee field")
-        if self.field in NUMERIC_FIELDS:
+        if self.op == "empty":
+            # "No value", e.g. an employee with no project allocation.
+            if self.field not in TEXT_FIELDS:
+                raise ValueError("Invalid empty filter")
+            self.value = ""
+        elif self.field in NUMERIC_FIELDS:
             if self.op not in {"eq", "gt", "gte", "lt", "lte"} or isinstance(self.value, (str, list)) or not math.isfinite(self.value):
                 raise ValueError("Invalid numeric filter")
         elif self.op == "in":
@@ -62,14 +67,16 @@ class EmployeeSearchPlan(BaseModel):
 
 def plan_employee_search(query: str) -> EmployeeSearchPlan:
     if settings.openrouter_api_key is None or not settings.openrouter_api_key.get_secret_value().strip():
-        raise RuntimeError("The HR assistant is not configured.")
+        raise RuntimeError("AssistIQ is not configured.")
     prompt = (
         "Convert an authenticated HR administrator's employee search into one JSON object. "
         "Do not produce SQL. Allowed modes: list, count, semantic, clarify. "
         "For list or count, include every explicit condition as an AND filter. "
         "Each filter has field, op, and value. Allowed text fields: " + ", ".join(sorted(TEXT_FIELDS)) +
         ". Allowed numeric fields: " + ", ".join(sorted(NUMERIC_FIELDS)) +
-        ". Text operators: eq, in (array of alternatives), contains. Numeric operators: eq, gt, gte, lt, lte. "
+        ". Text operators: eq, in (array of alternatives), contains, empty (the field has no value, e.g. "
+        "project_details with op empty and no value means not allocated to any project). "
+        "Numeric operators: eq, gt, gte, lt, lte. "
         "Each employee has exactly one primary_skill; multiple alternatives use in. "
         "Use total_experience_years for total experience. Use skill_details only for general skills, not primary skills. "
         "Use list for listing employees and count for counts; limit 1-50, default 10. "
@@ -87,7 +94,7 @@ def plan_employee_search(query: str) -> EmployeeSearchPlan:
             "messages": [{"role": "system", "content": prompt}, {"role": "user", "content": query}],
             "response_format": {"type": "json_object"},
             "temperature": 0,
-            "max_tokens": 1200,
+            "max_tokens": 500,
         },
         timeout=30,
     )
@@ -103,6 +110,8 @@ def answer_planned_employee_search(query: str, plan: EmployeeSearchPlan) -> str:
     if re.search(r"\b(?:salary|compensation|pay|phone|email|address|gender|age|date of birth)\b", normalized):
         return "Those fields are not available in the employee profile search. Please use supported profile fields."
     for condition in plan.filters:
+        if condition.op == "empty":
+            continue
         values = condition.value if isinstance(condition.value, list) else [condition.value]
         for value in values:
             text = str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
@@ -136,7 +145,9 @@ def answer_planned_employee_search(query: str, plan: EmployeeSearchPlan) -> str:
     operators = {"eq": "=", "gt": ">", "gte": ">=", "lt": "<", "lte": "<="}
     for condition in plan.filters:
         parameters.append(condition.field)
-        if condition.field in NUMERIC_FIELDS:
+        if condition.op == "empty":
+            clauses.append("COALESCE(profile->>%s, '') = ''")
+        elif condition.field in NUMERIC_FIELDS:
             clauses.append(f"NULLIF(profile->>%s, '')::numeric {operators[condition.op]} %s")
             parameters.append(condition.value)
         elif condition.op == "in":

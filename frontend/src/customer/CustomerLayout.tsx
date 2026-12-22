@@ -34,7 +34,7 @@ export default function CustomerLayout({
                 <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
               </svg>
             </div>
-            <span className="text-[14px] leading-5 font-semibold text-black">HR Assist</span>
+            <span className="text-[14px] leading-5 font-semibold text-black">AssistIQ</span>
           </button>
 
           {/* Desktop nav */}
@@ -106,7 +106,7 @@ export default function CustomerLayout({
       <footer className="mt-24 bg-black text-white">
         <div className="mx-auto max-w-7xl px-4 pb-8 pt-20 sm:px-8 sm:pt-32">
           <div className="mb-14 text-6xl font-light tracking-[-0.04em] sm:text-7xl">
-            HR Assist
+            AssistIQ
           </div>
 
           <div className="grid grid-cols-1 gap-12 pb-16 sm:grid-cols-3 sm:gap-16">
@@ -129,7 +129,7 @@ export default function CustomerLayout({
             </div>
 
             <div>
-              <div className="mb-7 font-mono text-sm uppercase tracking-widest">HR Assist</div>
+              <div className="mb-7 font-mono text-sm uppercase tracking-widest">AssistIQ</div>
               <div className="flex flex-col items-start gap-4 text-xl font-light sm:text-2xl">
                 <span>Confidential support</span>
                 <span>Employee services</span>
@@ -140,7 +140,7 @@ export default function CustomerLayout({
 
           <div className="flex flex-col gap-5 border-t border-white/20 pt-8 font-mono text-xs uppercase tracking-widest sm:flex-row sm:items-center sm:justify-between sm:text-sm">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-              <span>© 2026 HR Assist</span>
+              <span>© 2026 AssistIQ</span>
               <span aria-hidden="true">·</span>
               <a href="#" className="hover:underline">Privacy</a>
               <span aria-hidden="true">·</span>

@@ -34,7 +34,7 @@ export default function AuthPage({ onAuthenticated }: { onAuthenticated: (user: 
 
   return (
     <main className="flex min-h-screen flex-col bg-[#f6f8f5] text-[#191d19]">
-      <header className="border-b border-[#e4e9e1] bg-white"><div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-5 sm:px-8"><span className="text-[23px] font-bold leading-none">Deloitte<span className="text-[#86bc25]">.</span></span><span className="h-6 w-px bg-[#dde3da]" /><span className="text-sm font-semibold">HR Assist</span></div></header>
+      <header className="border-b border-[#e4e9e1] bg-white"><div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-5 sm:px-8"><span className="text-[23px] font-bold leading-none">Deloitte<span className="text-[#86bc25]">.</span></span><span className="h-6 w-px bg-[#dde3da]" /><span className="text-sm font-semibold">AssistIQ</span></div></header>
       <div className="flex flex-1 items-center justify-center px-5 py-12">
         <section className="w-full max-w-[410px]">
           <div className="mb-8"><span className="mb-4 block h-1 w-12 bg-[#86bc25]" /><p className="text-xs font-semibold uppercase text-[#60705b]">Employee services</p><h1 className="mt-2 text-3xl font-semibold">{creatingAccount ? "Create account" : "Sign in"}</h1><p className="mt-2 text-sm text-[#687069]">{creatingAccount ? "Create your employee account." : "Welcome to your HR workspace."}</p></div>
@@ -48,7 +48,7 @@ export default function AuthPage({ onAuthenticated }: { onAuthenticated: (user: 
           <p className="mt-7 border-t border-[#e1e6de] pt-6 text-sm text-[#687069]">{creatingAccount ? "Already have an account?" : "Don't have an account?"}{" "}<button type="button" onClick={() => { setError(""); setCreatingAccount(!creatingAccount); }} className="font-semibold text-[#334c18] underline underline-offset-4">{creatingAccount ? "Sign in" : "Create account"}</button></p>
         </section>
       </div>
-      <footer className="px-5 py-5 text-center text-xs text-[#818a80]">HR Assist · Employee services</footer>
+      <footer className="px-5 py-5 text-center text-xs text-[#818a80]">AssistIQ · Employee services</footer>
     </main>
   );
 }

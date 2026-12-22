@@ -10,5 +10,5 @@ router = APIRouter(
 def health_check():
     return {
         "status": "healthy",
-        "service": "HR Assist",
+        "service": "AssistIQ",
     }

@@ -216,6 +216,19 @@ def test_questions_without_profile_context_are_answered_only_from_the_knowledge_
     generate.assert_not_called()
 
 
+def test_escalated_requests_answer_with_contact_hr_message(monkeypatch):
+    match = {"source": "x.md", "title": "X", "heading": "", "kind": "content", "content": "x"}
+    _load_agent_with_knowledge(monkeypatch, [match], "Some answer")
+    try:
+        result = customer.run_agent("I need help with harassment at work.")
+    finally:
+        sys.modules.pop("agent.agent", None)
+
+    assert result["escalation"]["decision"] == "ESCALATE"
+    assert result["generated_response"] == "Please contact HR or Admin Team"
+    assert result["sources"] == []
+
+
 def test_questions_missing_from_the_knowledge_base_are_not_guessed(monkeypatch):
     generate, grounded = _load_agent_with_knowledge(monkeypatch, [], None)
     try:
@@ -226,3 +239,15 @@ def test_questions_missing_from_the_knowledge_base_are_not_guessed(monkeypatch):
     assert result["generated_response"] == "NOT FOUND"
     generate.assert_not_called()
     grounded.assert_not_called()
+
+
+def test_admin_gets_data_unavailable_message_instead_of_contact_hr(monkeypatch):
+    _load_agent_with_knowledge(monkeypatch, [], None)
+    try:
+        missing = customer.run_agent("What is the cafeteria menu?", is_admin=True)
+        escalated = customer.run_agent("I need help with harassment at work.", is_admin=True)
+    finally:
+        sys.modules.pop("agent.agent", None)
+
+    assert missing["generated_response"] == "Data not available. Please contact Admin."
+    assert escalated["generated_response"] == "Data not available. Please contact Admin."

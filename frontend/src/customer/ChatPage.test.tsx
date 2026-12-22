@@ -34,7 +34,7 @@ function HistorySeeder() {
   }}>Seed history</button>
 }
 
-describe('employee HR assistance', () => {
+describe('employee AssistIQ assistance', () => {
   it('uses the signed-in employee identity and preserves it when starting a new chat', () => {
     render(<EscalationProvider customer={{ name: 'Naveen Kumar', email: 'naveen@example.com' }}><ChatPage /></EscalationProvider>)
     expect(screen.queryByText('Naveen Kumar')).toBeNull()
@@ -303,7 +303,7 @@ describe('employee HR assistance', () => {
     const input = screen.getByPlaceholderText('Type your message...')
     fireEvent.change(input, { target: { value: 'Please explain my benefits' } })
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
-    await screen.findByText("Sorry, I couldn't connect to the HR assistant right now. Please try again.")
+    await screen.findByText("Sorry, I couldn't connect to the AssistIQ right now. Please try again.")
     expect(screen.queryByRole('button', { name: 'Contact HR' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Switch portal' }))
     expect(screen.queryByText('John Doe')).toBeNull()
@@ -326,7 +326,7 @@ describe('employee header', () => {
       fireEvent.click(within(navigation).getByRole('button', { name }))
       expect(onNavigate).toHaveBeenLastCalledWith(destination)
     }
-    fireEvent.click(screen.getByRole('button', { name: 'HR Assist' }))
+    fireEvent.click(screen.getByRole('button', { name: 'AssistIQ' }))
     expect(onNavigate).toHaveBeenLastCalledWith('home')
   })
 

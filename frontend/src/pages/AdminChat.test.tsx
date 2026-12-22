@@ -42,4 +42,20 @@ describe("simplified HR workspace", () => {
 
     expect(screen.queryByRole("button", { name: "Link account" })).toBeNull();
   });
+
+  it("sends on Enter and keeps Shift+Enter for a new line", async () => {
+    const request = vi.fn().mockResolvedValue({ ok: true, json: async () => ({ answer: "Location: Dublin" }) });
+    vi.stubGlobal("fetch", request);
+    render(<AdminChat />);
+    const input = screen.getByLabelText("Ask the HR agent");
+    fireEvent.change(input, { target: { value: "location of ASQ00002" } });
+
+    fireEvent.keyDown(input, { key: "Enter", shiftKey: true });
+    expect(request).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(await screen.findByText("Location: Dublin")).toBeTruthy();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect((input as HTMLTextAreaElement).value).toBe("");
+  });
 });

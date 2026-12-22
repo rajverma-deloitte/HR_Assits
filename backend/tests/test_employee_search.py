@@ -12,6 +12,7 @@ from agent.retrieval import employee_search
 from agent.retrieval.employee_search import prepare_employee_profiles
 from backend.backend import auth_store
 from backend.backend.routes import customer as customer_routes
+from backend.backend.routes import admin as admin_routes
 from backend.backend.routes import employees as employee_routes
 from backend.backend.security import admin_user, current_user
 
@@ -274,6 +275,73 @@ def test_planned_employee_search_applies_parameterized_filters(monkeypatch):
     assert "::numeric > %s" in sql
 
 
+def _name_lookup_connection(monkeypatch, profiles):
+    cursor = MagicMock()
+    cursor.fetchall.return_value = [(profile,) for profile in profiles]
+    connection = MagicMock()
+    connection.__enter__.return_value.cursor.return_value.__enter__.return_value = cursor
+    monkeypatch.setattr(employee_search, "_connect", lambda: connection)
+    monkeypatch.setattr(employee_search, "_employee_names", lambda: ("Ishaan Gupta", "Ishaan Rao", "Meera Patel"))
+    return cursor
+
+
+def test_name_lookup_answers_when_the_name_is_unique(monkeypatch):
+    cursor = _name_lookup_connection(monkeypatch, [
+        {"employee_code": "ASQ00011", "employee_name": "Meera Patel", "date_of_joining": "2019-02-24"},
+    ])
+
+    answer = employee_search.answer_employee_name_query("date of joining for Meera Patel")
+
+    assert answer == "Date of joining: 2019-02-24"
+    assert cursor.execute.call_args.args[1] == ("Meera Patel",)
+
+
+def test_name_lookup_lists_candidates_when_the_name_is_shared(monkeypatch):
+    cursor = _name_lookup_connection(monkeypatch, [
+        {"employee_code": "ASQ00014", "employee_name": "Ishaan Gupta", "designation": "Senior Analyst", "location": "Chennai"},
+        {"employee_code": "ASQ00248", "employee_name": "Ishaan Gupta", "designation": "Manager", "location": "Dublin"},
+    ])
+
+    full_name = employee_search.answer_employee_name_query("date of joining for the Ishaan Gupta")
+    first_name = employee_search.answer_employee_name_query("date of joining of ishaan")
+
+    assert "2 employees are named Ishaan Gupta" in full_name
+    assert "ASQ00014 - Ishaan Gupta (Senior Analyst, Chennai)" in full_name
+    assert "whose first name is Ishaan" not in first_name
+    assert "2 employees have the first name Ishaan. Please give the full name or the employee code." == first_name
+    assert cursor.execute.call_args.args[1] == ("Ishaan %",)
+    assert employee_search.answer_employee_name_query("what is the leave policy") is None
+
+
+def test_planned_employee_search_supports_employees_without_a_value(monkeypatch):
+    cursor = MagicMock()
+    cursor.fetchall.return_value = [({"employee_code": "ASQ00011", "employee_name": "Meera Patel", "primary_skill": "Java"},)]
+    connection = MagicMock()
+    connection.__enter__.return_value.cursor.return_value.__enter__.return_value = cursor
+    monkeypatch.setattr(admin_employee_query, "_connect", lambda: connection)
+    plan = admin_employee_query.EmployeeSearchPlan.model_validate({
+        "mode": "list", "limit": 3,
+        "filters": [
+            {"field": "primary_skill", "op": "eq", "value": "java"},
+            {"field": "total_experience_years", "op": "gt", "value": 2},
+            {"field": "project_details", "op": "empty"},
+        ],
+    })
+
+    answer = admin_employee_query.answer_planned_employee_search(
+        "name of 3 employee whose primary skills is java and have more than 2 years of experience and not allocated to project", plan,
+    )
+
+    assert "Meera Patel" in answer
+    sql, parameters = cursor.execute.call_args.args
+    assert "COALESCE(profile->>%s, '') = ''" in sql
+    assert parameters == ["primary_skill", "java", "total_experience_years", 2.0, "project_details", 3]
+    with pytest.raises(ValidationError):
+        admin_employee_query.EmployeeSearchPlan.model_validate({
+            "mode": "list", "filters": [{"field": "total_experience_years", "op": "empty"}],
+        })
+
+
 def test_planned_employee_search_rejects_unsafe_or_invented_filters(monkeypatch):
     with pytest.raises(ValidationError):
         admin_employee_query.EmployeeSearchPlan.model_validate({
@@ -523,6 +591,50 @@ def test_customer_employee_agent_is_limited_to_own_profile(monkeypatch):
     assert "column heading" in full_profile.json()["generated_response"]
 
 
+def test_follow_up_questions_reuse_employee_code_from_history(monkeypatch):
+    app = FastAPI()
+    app.include_router(customer_routes.router, prefix="/api/v1")
+    app.dependency_overrides[current_user] = lambda: {
+        "id": "employee-user", "email": "employee9@assistiq.example", "role": "customer",
+    }
+    profile = {
+        "employee_code": "ASQ00009", "department": "Enterprise Applications", "reporting_manager_name": "Ravi Kumar",
+    }
+    monkeypatch.setattr(customer_routes.auth_store, "get_linked_employee_code", lambda user_id: "ASQ00009")
+    monkeypatch.setattr(customer_routes, "get_employee_by_id", lambda employee_code: profile)
+    monkeypatch.setattr(customer_routes.auth_store, "create_customer_query", lambda user_id, query: "request-id")
+    monkeypatch.setattr(customer_routes.auth_store, "complete_customer_query", Mock())
+    monkeypatch.setattr(customer_routes, "run_agent", Mock(side_effect=AssertionError("must not use the knowledge base")))
+    history = [
+        {"role": "user", "text": "ASQ00009 his department"},
+        {"role": "assistant", "text": "Department: Enterprise Applications"},
+    ]
+    client = TestClient(app)
+
+    follow_up = client.post("/api/v1/employee/query", json={"message": "his reporting manager", "history": history})
+    other_employee = client.post("/api/v1/employee/query", json={
+        "message": "his department", "history": [{"role": "user", "text": "ASQ00010 name"}],
+    })
+
+    assert follow_up.json()["generated_response"] == "Reporting manager: Ravi Kumar"
+    assert other_employee.status_code == 403
+
+
+def test_admin_follow_up_questions_reuse_employee_code_from_history(monkeypatch):
+    app = FastAPI()
+    app.include_router(admin_routes.router, prefix="/api/v1")
+    app.dependency_overrides[admin_user] = lambda: {"id": "admin", "role": "admin"}
+    profile = {"employee_code": "ASQ00022", "reporting_manager_name": "Ravi Kumar"}
+    monkeypatch.setattr(employee_routes, "get_employee_by_id", lambda employee_code: profile)
+
+    response = TestClient(app).post("/api/v1/admin/chat", json={
+        "message": "his reporting manager",
+        "history": [{"role": "user", "text": "ASQ00022 name"}, {"role": "assistant", "text": "Name: Krishna Khan"}],
+    })
+
+    assert response.json()["answer"] == "Reporting manager: Ravi Kumar"
+
+
 @pytest.mark.parametrize("message", [
     "What is my employee ID?",
     "What is my ID?",
@@ -552,6 +664,27 @@ def test_employee_id_queries_return_only_own_employee_code(monkeypatch, message)
 
     other = TestClient(app).post("/api/v1/employee/query", json={"message": "employee ID ASQ00010"})
     assert other.status_code == 403
+
+
+@pytest.mark.parametrize(("project_details", "expected"), [
+    ("Finance Automation (25% allocation, Active)", "Projects: Finance Automation (25% allocation, Active)"),
+    ("", "Projects: No project allocated."),
+])
+@pytest.mark.parametrize("message", ["what is my project name", "my project allocation"])
+def test_own_project_questions_answer_from_profile_without_the_model(monkeypatch, message, project_details, expected):
+    app = FastAPI()
+    app.include_router(customer_routes.router, prefix="/api/v1")
+    app.dependency_overrides[current_user] = lambda: {"id": "employee-user", "email": "e@example.com", "role": "customer"}
+    employee = {"employee_code": "ASQ00011", "employee_name": "Meera Patel", "project_details": project_details}
+    monkeypatch.setattr(customer_routes.auth_store, "get_linked_employee_code", lambda user_id: "ASQ00011")
+    monkeypatch.setattr(customer_routes, "get_employee_by_id", lambda employee_code: employee)
+    monkeypatch.setattr(customer_routes.auth_store, "create_customer_query", lambda user_id, query: "request-id")
+    monkeypatch.setattr(customer_routes.auth_store, "complete_customer_query", Mock())
+    monkeypatch.setattr(customer_routes, "run_agent", Mock(side_effect=AssertionError("must not call the model")))
+
+    response = TestClient(app).post("/api/v1/employee/query", json={"message": message})
+
+    assert response.json()["generated_response"] == expected
 
 
 def test_customer_personal_data_query_uses_only_authenticated_profile(monkeypatch):
